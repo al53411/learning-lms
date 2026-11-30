@@ -3,15 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Guru;
-use App\Models\User;
-use App\Models\Kelas;
 use App\Imports\GuruImport;
+use App\Models\Guru;
+use App\Models\Kelas;
+use App\Models\Mapel;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 
 class GuruController extends Controller
@@ -23,9 +25,11 @@ class GuruController extends Controller
     {
         $sekolahId = Auth::user()->sekolah_id;
 
-        $query = Guru::with('user')->where('sekolah_id', $sekolahId);
+        $query = Guru::with('user');
+        if ($sekolahId && Schema::hasColumn('gurus', 'sekolah_id')) {
+            $query->where('sekolah_id', $sekolahId);
+        }
 
-        // Fitur Search
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
@@ -35,14 +39,16 @@ class GuruController extends Controller
             });
         }
 
-        // Fitur Filter Status Kepegawaian
         if ($request->filled('status')) {
             $query->where('status_kepegawaian', $request->status);
         }
 
-        $sekolahKelas = Kelas::where('sekolah_id', $sekolahId)->get();
+        $kelasQuery = Kelas::query();
+        if ($sekolahId && Schema::hasColumn('kelas', 'sekolah_id')) {
+            $kelasQuery->where('sekolah_id', $sekolahId);
+        }
+        $sekolahKelas = $kelasQuery->get();
 
-        // Menggunakan method through() agar instance LengthAwarePaginator tetap utuh
         $gurus = $query->latest()->paginate(10)->withQueryString()->through(function ($guru) use ($sekolahKelas) {
             $jabatanLower = strtolower($guru->jabatan ?? '');
             $jenisGuruLower = strtolower($guru->jenis_guru ?? '');
@@ -52,7 +58,6 @@ class GuruController extends Controller
                                str_contains($jenisGuruLower, 'mapel') ||
                                !empty($guru->mata_pelajaran);
 
-            // Filter kelas tempat guru menjadi Wali Kelas
             $assignedClasses = $sekolahKelas->filter(function ($kelas) use ($guru) {
                 $waliVal = $kelas->wali_kelas ?? null;
                 $guruIdVal = $kelas->guru_id ?? null;
@@ -65,7 +70,6 @@ class GuruController extends Controller
 
             $guru->assigned_kelas = $assignedClasses;
 
-            // Penentuan Tipe Penugasan
             if ($assignedClasses->isNotEmpty()) {
                 $guru->tipe_penugasan = 'wali_kelas';
                 $guru->has_kelas = true;
@@ -88,7 +92,8 @@ class GuruController extends Controller
      */
     public function create()
     {
-        return view('admin.guru.create');
+        $mapels = $this->getMapelList();
+        return view('admin.guru.create', compact('mapels'));
     }
 
     /**
@@ -97,13 +102,14 @@ class GuruController extends Controller
     public function store(Request $request)
     {
         $validatedData = $request->validate([
-            'nik'                 => 'required|digits:16|unique:gurus,nik',
+            'nik'                 => 'nullable|digits:16|unique:gurus,nik',
             'nama_lengkap'        => 'required|string|max:255',
-            'tempat_lahir'        => 'required|string|max:100',
-            'tanggal_lahir'       => 'required|date',
-            'jenis_kelamin'       => 'required|in:L,P',
-            'nama_ibu_kandung'    => 'required|string|max:255',
+            'tempat_lahir'        => 'nullable|string|max:100',
+            'tanggal_lahir'       => 'nullable|date',
+            'jenis_kelamin'       => 'nullable|in:L,P',
+            'nama_ibu_kandung'    => 'nullable|string|max:255',
             'nip'                 => 'nullable|digits:18|unique:gurus,nip',
+            'email'               => 'nullable|email|max:255|unique:users,email',
             'status_kepegawaian'  => 'required|in:PNS,PPPK,GTT,GTY',
             'golongan'            => 'nullable|string|max:10',
             'jabatan'             => 'nullable|string|max:100',
@@ -118,20 +124,39 @@ class GuruController extends Controller
             'nrg'                 => 'nullable|string|max:50',
         ], $this->customErrorMessages());
 
-        if (empty($validatedData['tmt_sk'])) {
-            $validatedData['tmt_sk'] = null;
-        }
+        $validatedData['nik']       = $validatedData['nik'] ?: null;
+        $validatedData['nip']       = $validatedData['nip'] ?: null;
+        $validatedData['nuptk']     = $validatedData['nuptk'] ?: null;
+        $validatedData['tmt_sk']    = $validatedData['tmt_sk'] ?: null;
+        $validatedData['mkg_tahun'] = (int) ($validatedData['mkg_tahun'] ?? 0);
+        $validatedData['mkg_bulan'] = (int) ($validatedData['mkg_bulan'] ?? 0);
 
-        DB::transaction(function () use ($validatedData, $request) {
-            $identifier = $request->filled('nip') ? $request->nip : $request->nik;
-            $userEmail  = $identifier . '@sekolah.id';
-            $sekolahId  = Auth::user()->sekolah_id;
+        $inputEmail = $validatedData['email'] ?? null;
+        unset($validatedData['email']);
+
+        $createdCredentials = DB::transaction(function () use ($validatedData, $request, $inputEmail) {
+            $identifier = $validatedData['nip'] ?? $validatedData['nik'] ?? null;
+            $defaultPassword = $identifier ?: 'guru12345';
+
+            if (!empty($inputEmail)) {
+                $userEmail = $inputEmail;
+            } else {
+                $baseSlug = $identifier ?: (Str::slug($request->nama_lengkap) ?: 'guru');
+                $userEmail = $baseSlug . '@sekolah.id';
+                $counter = 1;
+                while (User::where('email', $userEmail)->exists()) {
+                    $userEmail = $baseSlug . $counter . '@sekolah.id';
+                    $counter++;
+                }
+            }
+
+            $sekolahId = Auth::user()->sekolah_id;
 
             $user = User::create([
                 'name'       => $request->nama_lengkap,
-                'nip'        => $request->nip,
+                'nip'        => $validatedData['nip'],
                 'email'      => $userEmail,
-                'password'   => Hash::make($identifier),
+                'password'   => Hash::make($defaultPassword),
                 'role'       => 'guru',
                 'sekolah_id' => $sekolahId,
             ]);
@@ -141,9 +166,17 @@ class GuruController extends Controller
                 $validatedData['sekolah_id'] = $sekolahId;
             }
             Guru::create($validatedData);
+
+            return [
+                'email'    => $userEmail,
+                'password' => $defaultPassword,
+            ];
         });
 
-        return redirect()->route('admin.guru.index')->with('success', 'Data Guru & Akun User login berhasil ditambahkan!');
+        return redirect()->route('admin.guru.index')->with(
+            'success',
+            "Data Guru & Akun login berhasil ditambahkan! (Email: {$createdCredentials['email']}, Sandi awal: {$createdCredentials['password']})"
+        );
     }
 
     /**
@@ -180,7 +213,7 @@ class GuruController extends Controller
                 '3515012345670001', '198501012010011001', '1234567890123456',
                 'Budi Santoso, S.Pd.', 'Surabaya', '1985-01-01', 'L',
                 'Siti Aminah', 'PNS', 'III/a', 'Guru Kelas', 'Guru Kelas',
-                'Tematik', 'S1 Pendidikan', '123456789', '987654321'
+                'Tematik', 'S-1', '123456789', '987654321'
             ]);
 
             fclose($file);
@@ -220,8 +253,9 @@ class GuruController extends Controller
     public function edit(Guru $guru)
     {
         $this->authorizeSekolah($guru);
+        $mapels = $this->getMapelList();
 
-        return view('admin.guru.edit', compact('guru'));
+        return view('admin.guru.edit', compact('guru', 'mapels'));
     }
 
     /**
@@ -231,20 +265,24 @@ class GuruController extends Controller
     {
         $this->authorizeSekolah($guru);
 
+        $userId = $guru->user_id ?? 'NULL';
+
         $validatedData = $request->validate([
-            'nik'                 => 'required|digits:16|unique:gurus,nik,' . $guru->id,
+            'nik'                 => 'nullable|digits:16|unique:gurus,nik,' . $guru->id,
             'nip'                 => 'nullable|digits:18|unique:gurus,nip,' . $guru->id,
             'nuptk'               => 'nullable|digits:16|unique:gurus,nuptk,' . $guru->id,
+            'email'               => 'nullable|email|max:255|unique:users,email,' . $userId,
             'nama_lengkap'        => 'required|string|max:255',
-            'tempat_lahir'        => 'required|string',
-            'tanggal_lahir'       => 'required|date',
-            'jenis_kelamin'       => 'required|in:L,P',
-            'nama_ibu_kandung'    => 'required|string',
-            'status_kepegawaian'  => 'required|string',
-            'pendidikan_terakhir' => 'required|string',
-            'jabatan'             => 'nullable|string',
-            'jenis_guru'          => 'nullable|string',
-            'mata_pelajaran'      => 'nullable|string',
+            'tempat_lahir'        => 'nullable|string|max:100',
+            'tanggal_lahir'       => 'nullable|date',
+            'jenis_kelamin'       => 'nullable|in:L,P',
+            'nama_ibu_kandung'    => 'nullable|string|max:255',
+            'status_kepegawaian'  => 'required|in:PNS,PPPK,GTT,GTY',
+            'golongan'            => 'nullable|string|max:10',
+            'pendidikan_terakhir' => 'required|string|max:50',
+            'jabatan'             => 'nullable|string|max:100',
+            'jenis_guru'          => 'nullable|string|max:50',
+            'mata_pelajaran'      => 'nullable|string|max:100',
             'tmt_sk'              => 'nullable|date',
             'mkg_tahun'           => 'nullable|integer|min:0',
             'mkg_bulan'           => 'nullable|integer|min:0|max:11',
@@ -252,18 +290,28 @@ class GuruController extends Controller
             'nrg'                 => 'nullable|string|max:50',
         ], $this->customErrorMessages());
 
-        if (empty($validatedData['tmt_sk'])) {
-            $validatedData['tmt_sk'] = null;
-        }
+        $validatedData['nik']       = $validatedData['nik'] ?: null;
+        $validatedData['nip']       = $validatedData['nip'] ?: null;
+        $validatedData['nuptk']     = $validatedData['nuptk'] ?: null;
+        $validatedData['tmt_sk']    = $validatedData['tmt_sk'] ?: null;
+        $validatedData['mkg_tahun'] = (int) ($validatedData['mkg_tahun'] ?? 0);
+        $validatedData['mkg_bulan'] = (int) ($validatedData['mkg_bulan'] ?? 0);
 
-        DB::transaction(function () use ($guru, $validatedData, $request) {
+        $inputEmail = $validatedData['email'] ?? null;
+        unset($validatedData['email']);
+
+        DB::transaction(function () use ($guru, $validatedData, $request, $inputEmail) {
             $guru->update($validatedData);
 
             if ($guru->user) {
-                $guru->user->update([
+                $userData = [
                     'name' => $request->nama_lengkap,
-                    'nip'  => $request->nip,
-                ]);
+                    'nip'  => $validatedData['nip'],
+                ];
+                if (!empty($inputEmail)) {
+                    $userData['email'] = $inputEmail;
+                }
+                $guru->user->update($userData);
             }
         });
 
@@ -298,7 +346,7 @@ class GuruController extends Controller
             return back()->with('error', 'Akun user untuk guru ini tidak ditemukan.');
         }
 
-        $identifier = $guru->nip ?? $guru->nik;
+        $identifier = $guru->nip ?: ($guru->nik ?: 'guru12345');
 
         $guru->user->update([
             'password' => Hash::make($identifier),
@@ -307,21 +355,42 @@ class GuruController extends Controller
         return back()->with('success', "Password akun {$guru->nama_lengkap} berhasil di-reset ke default ({$identifier}).");
     }
 
+    private function getMapelList()
+    {
+        if (!class_exists(Mapel::class) || !Schema::hasTable('mapels')) {
+            return collect();
+        }
+
+        $sekolahId = Auth::user()->sekolah_id;
+        $query = Mapel::query();
+        if ($sekolahId && Schema::hasColumn('mapels', 'sekolah_id')) {
+            $query->where('sekolah_id', $sekolahId);
+        }
+
+        return $query->orderBy('nama_mapel')->get();
+    }
+
     private function authorizeSekolah(Guru $guru)
     {
-        $adminSekolahId = Auth::user()->sekolah_id;
+        $user = Auth::user();
+        if (strtolower((string) $user->role) === 'superadmin') {
+            return;
+        }
+
+        $adminSekolahId = $user->sekolah_id;
         $guruSekolahId  = $guru->user->sekolah_id ?? $guru->sekolah_id ?? null;
 
-        abort_if($guruSekolahId !== $adminSekolahId, 403, 'Anda tidak memiliki akses untuk mengelola data guru dari sekolah lain.');
+        abort_if((int) $guruSekolahId !== (int) $adminSekolahId, 403, 'Anda tidak memiliki akses untuk mengelola data guru dari sekolah lain.');
     }
 
     private function customErrorMessages()
     {
         return [
-            'nik.required'          => 'NIK wajib diisi.',
             'nik.digits'            => 'NIK harus berjumlah 16 digit angka.',
             'nik.unique'            => 'NIK sudah terdaftar.',
-            'nama_lengkap.required' => 'Nama lengkap wajib diisi (sesuai Akta).',
+            'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
+            'email.email'           => 'Format email tidak valid.',
+            'email.unique'          => 'Email sudah digunakan oleh akun lain.',
             'nip.digits'            => 'NIP harus berjumlah 18 digit angka.',
             'nip.unique'            => 'NIP sudah terdaftar.',
             'nuptk.digits'          => 'NUPTK harus berjumlah 16 digit.',

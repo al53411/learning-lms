@@ -25,7 +25,6 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        // 1. Validasi input dari form
         $request->validate([
             'login'    => ['required', 'string'],
             'password' => ['required', 'string'],
@@ -37,53 +36,42 @@ class AuthenticatedSessionController extends Controller
         $loginInput = trim($request->input('login'));
         $password   = $request->input('password');
 
-        // 2. Tentukan Email / User yang dicoba untuk Login
         $user = null;
 
         if (str_contains($loginInput, '@')) {
-            // Jika input berupa Email
-            $user = User::where('email', $loginInput)->first();
+            $user = User::with('guru')->where('email', $loginInput)->first();
         } else {
-            // Jika input berupa NIP/NIK
-            $user = User::whereHas('guru', function ($query) use ($loginInput) {
-                $query->where('nip', $loginInput)->orWhere('nik', $loginInput);
-            })->first();
+            $user = User::with('guru')
+                ->whereHas('guru', function ($query) use ($loginInput) {
+                    $query->where('nip', $loginInput)->orWhere('nik', $loginInput);
+                })
+                ->first();
 
             if (!$user) {
-                $user = User::where('email', 'LIKE', $loginInput . '@%')->first();
+                $user = User::with('guru')
+                    ->where('email', 'LIKE', $loginInput . '@%')
+                    ->first();
             }
         }
 
-        // 3. Verifikasi User & Password
         if ($user && Hash::check($password, $user->password)) {
-            // Login user secara manual
             Auth::login($user, $request->boolean('remember'));
-            
-            // Hapus intended URL lama & regenerasi session ID
+
             $request->session()->forget('url.intended');
             $request->session()->regenerate();
 
-            // 🟢 SET FLASH SESSION DI SINI (Setelah session()->regenerate())
             session()->flash('login_success', true);
-            session()->flash('user_name', $user->name ?? $user->nama ?? 'Pengguna');
+            session()->flash('user_name', $user->guru->nama_lengkap ?? $user->name ?? $user->nama ?? 'Pengguna');
 
-            // Redirection berdasarkan role
-            if ($user->role === 'superadmin') {
-                return redirect('/superadmin/dashboard');
-            }
-
-            if (in_array($user->role, ['admin', 'admin_sekolah', 'kepsek'])) {
-                return redirect('/admin/dashboard');
-            }
-
-            if ($user->role === 'guru') {
-                return redirect('/guru/dashboard');
-            }
-
-            return redirect('/dashboard');
+            return match ($user->role) {
+                'superadmin'                 => redirect('/superadmin/dashboard'),
+                'admin', 'admin_sekolah',
+                'kepsek'                     => redirect('/admin/dashboard'),
+                'guru'                       => redirect('/guru/dashboard'),
+                default                      => redirect('/dashboard'),
+            };
         }
 
-        // 4. Jika login gagal
         return back()->withErrors([
             'login' => 'NIP/Email atau password yang Anda masukkan salah.',
         ])->onlyInput('login');
@@ -97,7 +85,6 @@ class AuthenticatedSessionController extends Controller
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
 
         return redirect()->route('login');

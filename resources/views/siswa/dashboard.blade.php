@@ -4,10 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Siswa - CBT Sekolah</title>
-    <!-- Tailwind CSS CDN -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Ruang Belajar Siswa - E-Learning Sekolah</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     @php
         $logoPath = public_path('logo.png');
@@ -24,70 +23,67 @@
         body {
             font-family: 'Inter', sans-serif;
         }
-
-        /* Custom Scrollbar for Textarea */
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: #f1f5f9;
-            border-radius: 8px;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 8px;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
     </style>
 </head>
 
 @php
-    $daftarUjian = $ujianAktif ?? collect();
-    $ujianUtama = $daftarUjian->firstWhere('status', 'aktif') ?? $daftarUjian->first();
-    $actionFormUjian = \Illuminate\Support\Facades\Route::has('siswa.ujian.verifikasi')
-        ? route('siswa.ujian.verifikasi')
-        : route('siswa.konfirmasi');
+    $listMapel  = $daftarMapel ?? collect();
+    $listMateri = $materiTerbaru ?? collect();
+    $listTugas  = $tugasAktif ?? collect();
 
-    $daftarHasil = isset($riwayatNilais)
-        ? $riwayatNilais
-        : (isset($riwayatPengerjaan)
-            ? $riwayatPengerjaan->filter(function ($item) {
-                $status = strtolower((string) ($item->status ?? ''));
-                return in_array($status, ['selesai', 'finished', 'completed']) || !empty($item->waktu_selesai);
-            })->values()
-            : collect());
+    $namaSiswa   = $siswa->nama_siswa ?? $siswa->nama ?? $siswa->nama_lengkap ?? $siswa->name ?? 'Siswa';
+    $namaKelas   = $siswa->kelas->nama_kelas ?? 'Kelas Aktif';
+    $namaSekolah = $siswa->sekolah->nama_sekolah ?? 'E-Learning Sekolah';
+
+    $totalMateriCount   = $totalMateri ?? $listMateri->count();
+    $materiSelesaiCount = $materiSelesai ?? $listMateri->where('is_completed', true)->count();
+
+    $totalTugasCount   = $totalTugas ?? $listTugas->count();
+    $tugasSelesaiCount = $tugasSelesai ?? $listTugas->where('is_completed', true)->count();
+
+    $totalSemuaItem = $totalMateriCount + $totalTugasCount;
+    $persenBelajar  = $persenProgres ?? ($totalSemuaItem > 0 ? (int) round((($materiSelesaiCount + $tugasSelesaiCount) / $totalSemuaItem) * 100) : 0);
+
+    // Modul aktif atau modul pertama yang siap dibuka langsung
+    $modulPertamaAtauAktif = $listMateri->firstWhere(fn($m) => ($m->is_unlocked ?? false) && !($m->is_completed ?? false))
+        ?? $listMateri->first();
+
+    $urlRuangModul = $modulPertamaAtauAktif
+        ? route('siswa.modul.show', $modulPertamaAtauAktif->id)
+        : route('siswa.modul.show');
 @endphp
 
-<body class="bg-slate-100 min-h-screen flex flex-col antialiased">
+<body class="bg-slate-100 min-h-screen flex flex-col antialiased text-slate-800">
 
     <!-- TOP NAVBAR -->
-    <header class="bg-white border-b border-slate-200 px-6 py-3 shadow-xs sticky top-0 z-50">
-        <div class="max-w-5xl mx-auto flex items-center justify-between">
+    <header class="bg-white border-b border-slate-200 px-6 py-3 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
             <div class="flex items-center space-x-3">
                 @if ($logoUrl)
-                    <img src="{{ $logoUrl }}" alt="Logo CBT" class="w-11 h-11 rounded-xl object-contain shadow-xs">
+                    <img src="{{ $logoUrl }}" alt="Logo E-Learning" class="w-10 h-10 rounded-xl object-contain">
                 @else
-                    <div class="w-11 h-11 rounded-xl bg-blue-700 text-white flex items-center justify-center font-extrabold text-sm shadow-xs">
-                        CAT
+                    <div class="w-10 h-10 rounded-xl bg-blue-700 text-white flex items-center justify-center font-extrabold text-sm">
+                        <i class="fa-solid fa-graduation-cap"></i>
                     </div>
                 @endif
                 <div>
-                    <span class="text-xs font-bold text-slate-800 block">MAHESAPP</span>
-                    <span class="text-[10px] text-slate-500 font-medium">CAT System</span>
+                    <span class="text-xs font-extrabold text-slate-800 tracking-wide block">RUANG BELAJAR SISWA</span>
+                    <span class="text-[10px] text-slate-500 font-medium">{{ $namaSekolah }}</span>
                 </div>
             </div>
 
-            <div>
+            <div class="flex items-center gap-3">
+                <div class="hidden sm:flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+                    <i class="fa-solid fa-user-graduate text-blue-600"></i>
+                    <span class="font-semibold">{{ $namaSiswa }}</span>
+                    <span class="text-slate-400">({{ $namaKelas }})</span>
+                </div>
+
                 <form action="{{ route('siswa.logout') }}" method="POST"
-                    onsubmit="return confirm('Keluar dari sistem?')">
+                    onsubmit="return confirm('Keluar dari portal E-Learning?')">
                     @csrf
                     <button type="submit"
-                        class="px-3.5 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                        class="px-3.5 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-power-off"></i> Keluar
                     </button>
                 </form>
@@ -96,471 +92,250 @@
     </header>
 
     <!-- KONTEN UTAMA -->
-    <main class="flex-1 max-w-5xl w-full mx-auto p-4 md:p-8 space-y-6">
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 md:p-8 space-y-6">
 
-        <!-- Sambutan & Profil Singkat Siswa -->
-        <div
-            class="bg-slate-900 border border-slate-800 p-6 md:p-8 rounded-2xl text-white shadow-md flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-            <div class="space-y-1.5">
-                <span
-                    class="inline-flex items-center px-3 py-1 bg-blue-600/30 border border-blue-500/30 text-blue-300 rounded-lg text-xs font-semibold tracking-wide">
-                    <i class="fa-solid fa-graduation-cap mr-1.5"></i> Siswa Peserta CBT
-                </span>
-                <h1 class="text-2xl font-bold tracking-tight text-white">Selamat Datang,
-                    {{ $siswa->nama_siswa ?? $siswa->nama ?? $siswa->nama_lengkap ?? $siswa->name ?? '-' }}!
-                </h1>
-                <p class="text-xs text-slate-300 flex flex-wrap items-center gap-2 pt-1">
-                    <span>NISN / No: <b class="text-white">{{ $siswa->nisn ?? ($siswa->nis ?? '-') }}</b></span>
-                    <span class="text-slate-600">•</span>
-                    <span>Kelas: <b class="text-white">{{ $siswa->kelas->nama_kelas ?? 'Belum ditentukan' }}</b></span>
-                </p>
+        <!-- Banner Sambutan & Ringkasan Progres -->
+        <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 border border-slate-800 p-6 md:p-8 rounded-2xl text-white space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+                <div class="space-y-2">
+                    <span class="inline-flex items-center px-3 py-1 bg-blue-500/20 border border-blue-400/30 text-blue-200 rounded-lg text-xs font-semibold tracking-wide">
+                        <i class="fa-solid fa-book-open-reader mr-1.5"></i> Portal Belajar Mandiri Siswa
+                    </span>
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
+                        Selamat Belajar, {{ $namaSiswa }}!
+                    </h1>
+                    <p class="text-xs md:text-sm text-slate-300 flex flex-wrap items-center gap-2 pt-1">
+                        <span>NISN: <b class="text-white">{{ $siswa->nisn ?? ($siswa->nis ?? '-') }}</b></span>
+                        <span class="text-slate-600">•</span>
+                        <span>Kelas: <b class="text-white">{{ $namaKelas }}</b></span>
+                        <span class="text-slate-600">•</span>
+                        <span>Sekolah: <b class="text-white">{{ $namaSekolah }}</b></span>
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 shrink-0">
+                    <div class="px-3.5 py-2.5 rounded-xl bg-slate-800/90 border border-slate-700 text-center">
+                        <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Modul</span>
+                        <span class="text-xl font-extrabold text-blue-400">{{ $materiSelesaiCount }}/{{ $totalMateriCount }}</span>
+                        <span class="block text-[10px] text-slate-400">Selesai</span>
+                    </div>
+                    <div class="px-3.5 py-2.5 rounded-xl bg-slate-800/90 border border-slate-700 text-center">
+                        <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Tugas</span>
+                        <span class="text-xl font-extrabold text-amber-400">{{ $tugasSelesaiCount }}/{{ $totalTugasCount }}</span>
+                        <span class="block text-[10px] text-slate-400">Terkumpul</span>
+                    </div>
+                    <div class="px-3.5 py-2.5 rounded-xl bg-slate-800/90 border border-slate-700 text-center">
+                        <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Rata-Rata</span>
+                        <span class="text-xl font-extrabold text-emerald-400">{{ $rataRataNilai ?? '-' }}</span>
+                        <span class="block text-[10px] text-slate-400">Nilai Tugas</span>
+                    </div>
+                </div>
             </div>
-            <div class="flex items-center gap-3">
-                <div class="px-4 py-2.5 rounded-xl bg-slate-800/90 border border-slate-700 text-right">
-                    <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Ujian Selesai</span>
-                    <span class="text-lg font-extrabold text-emerald-400">{{ $daftarHasil->count() }}</span>
-                    <span class="text-xs text-slate-400">Sesi</span>
+
+            <!-- Bar Progres Belajar Keseluruhan -->
+            <div class="pt-3 border-t border-slate-800/80 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="text-slate-300 font-semibold">
+                        <i class="fa-solid fa-route text-blue-400 mr-1.5"></i>
+                        Total Progres Belajar ({{ $materiSelesaiCount + $tugasSelesaiCount }} dari {{ $totalSemuaItem }} Aktivitas Selesai)
+                    </span>
+                    <span class="font-extrabold text-emerald-400">{{ $persenBelajar }}% Selesai</span>
+                </div>
+                <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden p-0.5">
+                    <div class="h-full bg-gradient-to-r from-blue-500 via-indigo-400 to-emerald-400 rounded-full transition-all duration-500"
+                        style="width: {{ $persenBelajar }}%"></div>
                 </div>
             </div>
         </div>
 
-        <!-- Alert Notifikasi Error -->
+        <!-- Alert Notifikasi -->
         @if (session('error'))
-            <div
-                class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold flex items-center gap-3 shadow-2xs">
+            <div class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold flex items-center gap-3">
                 <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base shrink-0"></i>
                 <span>{{ session('error') }}</span>
             </div>
         @endif
 
-        <!-- Alert Notifikasi Sukses -->
         @if (session('success'))
-            <div
-                class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-3 shadow-2xs">
+            <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-3">
                 <i class="fa-solid fa-circle-check text-emerald-600 text-base shrink-0"></i>
                 <span>{{ session('success') }}</span>
             </div>
         @endif
 
-        @if ($errors->any())
-            <div class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs space-y-1 shadow-2xs">
-                <div class="font-bold flex items-center gap-2">
-                    <i class="fa-solid fa-circle-exclamation text-rose-600"></i> Periksa kembali isian Anda:
-                </div>
-                <ul class="list-disc list-inside space-y-0.5">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
+        <!-- MENU UTAMA PORTAL SISWA -->
+        <section class="space-y-3">
+            <h2 class="text-xs font-extrabold text-slate-500 uppercase tracking-wider px-1">
+                Menu Utama Ruang Belajar
+            </h2>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-            <!-- KOLOM KIRI: Form Input Token & Aturan Ujian -->
-            <div class="lg:col-span-7 bg-white p-6 md:p-8 rounded-2xl border border-slate-300 shadow-xs space-y-5">
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                        <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Mulai Mengerjakan Ujian
-                        </h2>
-                        <p class="text-xs text-slate-600 mt-0.5">Pilih jadwal di sebelah kanan (jika lebih dari satu),
-                            baca tata tertib, masukkan token, lalu centang persetujuan.</p>
-                    </div>
-                    @if ($ujianUtama)
-                        <span id="badge-ujian-terpilih"
-                            class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">
-                            Sesi: {{ $ujianUtama->nama_ujian ?? ($ujianUtama->mapel->nama_mapel ?? 'Ujian CBT') }}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Menu 1: Modul & Materi Belajar (Langsung ke Halaman Lembar Kerja Modul) -->
+                <a href="{{ $urlRuangModul }}"
+                    class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:shadow-md transition flex flex-col justify-between group">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-circle-play"></i>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">
+                            {{ $materiSelesaiCount }}/{{ $totalMateriCount }} Selesai
                         </span>
-                    @endif
-                </div>
-
-                <form action="{{ $actionFormUjian }}" method="POST" class="space-y-6">
-                    @csrf
-                    <input type="hidden" name="ujian_id" id="input-ujian-id"
-                        value="{{ old('ujian_id', $ujianUtama?->id) }}">
-
-                    <!-- Tata Tertib Area -->
-                    <div class="space-y-2">
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide">
-                            <i class="fa-solid fa-clipboard-list text-blue-600 mr-1"></i> Tata Tertib Ujian
-                        </label>
-                        <div id="box-tata-tertib"
-                            class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-700 h-32 overflow-y-auto custom-scrollbar leading-relaxed">
-                            @if (isset($aturan_global) && $aturan_global != '')
-                                {!! nl2br(e($aturan_global)) !!}
-                            @elseif ($ujianUtama && !empty($ujianUtama->aturan_ujian))
-                                {!! nl2br(e($ujianUtama->aturan_ujian)) !!}
-                            @else
-                                1. Peserta ujian wajib menjunjung tinggi kejujuran.<br>
-                                2. Dilarang membuka tab lain, browser, atau aplikasi tambahan selama ujian berlangsung
-                                (sistem layar penuh/fullscreen akan aktif).<br>
-                                3. Jika keluar dari layar ujian lebih dari batas yang ditentukan, sistem otomatis menyimpan
-                                jawaban dan mengakhiri sesi ujian Anda.<br>
-                                4. Waktu pengerjaan akan terus berjalan meskipun Anda keluar sistem atau perangkat mati.<br>
-                                5. Dilarang mendokumentasikan atau menyebarkan soal ujian dalam bentuk apapun.<br>
-                                6. Pastikan koneksi internet stabil sebelum mulai mengerjakan.
-                            @endif
-                        </div>
                     </div>
-
-                    <!-- Input Token -->
-                    <div class="space-y-2">
-                        <label for="input-token" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">
-                            Token Ujian
-                        </label>
-                        <div class="relative max-w-sm">
-                            <span
-                                class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 z-10">
-                                <i class="fa-solid fa-key"></i>
-                            </span>
-                            <input id="input-token" type="text" name="token" required value="{{ old('token') }}"
-                                placeholder="CONTOH: A7X9M2"
-                                class="w-full text-sm font-mono uppercase tracking-widest rounded-xl border border-slate-300 bg-slate-50 pl-11 pr-4 py-3 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-700 focus:ring-1 focus:ring-blue-700 transition @error('token') border-rose-500 bg-rose-50/30 @enderror"
-                                maxlength="10" autocomplete="off">
-                        </div>
-                        @error('token')
-                            <span class="text-xs text-rose-600 mt-1.5 block font-medium">{{ $message }}</span>
-                        @enderror
+                    <div class="mt-4">
+                        <h3 class="text-base font-extrabold text-slate-900 group-hover:text-indigo-700 transition">
+                            Modul &amp; Materi Belajar
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-1">
+                            Tonton video pembelajaran, baca modul PDF, dan ikuti urutan materi.
+                        </p>
                     </div>
-
-                    <!-- Checkbox Persetujuan -->
-                    <div class="flex items-start gap-3 p-3 bg-blue-50/50 border border-blue-100 rounded-xl">
-                        <div class="flex items-center h-5 mt-0.5">
-                            <input id="persetujuan" type="checkbox" required onchange="toggleSubmitButton()"
-                                class="w-4 h-4 text-blue-600 bg-white border-slate-300 rounded focus:ring-blue-500 cursor-pointer">
-                        </div>
-                        <label for="persetujuan"
-                            class="text-xs text-slate-700 cursor-pointer select-none leading-relaxed">
-                            Saya telah membaca dan memahami tata tertib di atas. Saya bersedia menaati semua peraturan
-                            dan menerima sanksi apabila melakukan pelanggaran selama ujian berlangsung.
-                        </label>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-indigo-600">
+                        <span>Buka Ruang Modul</span>
+                        <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
                     </div>
+                </a>
 
-                    <!-- Tombol Submit (Disabled by default) -->
-                    <button type="submit" id="btn-submit" disabled
-                        class="px-6 py-3 w-full sm:w-auto justify-center bg-slate-300 text-slate-500 font-bold text-xs rounded-xl transition shadow-xs inline-flex items-center gap-2 cursor-not-allowed">
-                        <i class="fa-solid fa-arrow-right-to-bracket"></i> Masuk Ujian Sekarang
-                    </button>
-                </form>
+                <!-- Menu 2: Tugas & LKPD -->
+                <a href="{{ Route::has('siswa.belajar.index') ? route('siswa.belajar.index', ['tab' => 'tugas']) : '#' }}"
+                    class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-amber-400 hover:shadow-md transition flex flex-col justify-between group">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 group-hover:bg-amber-500 group-hover:text-white transition flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-list-check"></i>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-[11px] font-bold">
+                            {{ $tugasSelesaiCount }}/{{ $totalTugasCount }} Terkumpul
+                        </span>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="text-base font-extrabold text-slate-900 group-hover:text-amber-700 transition">
+                            Tugas &amp; LKPD Kelas
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-1">
+                            Kerjakan lembar kerja, unggah file tugas, dan pantau batas waktu.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-600">
+                        <span>Buka Daftar Tugas</span>
+                        <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                    </div>
+                </a>
+
+                <!-- Menu 3: Nilai & Rekap Belajar -->
+                <a href="{{ Route::has('siswa.belajar.index') ? route('siswa.belajar.index', ['tab' => 'nilai']) : '#' }}"
+                    class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 hover:shadow-md transition flex flex-col justify-between group">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-square-poll-vertical"></i>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                            Rata-rata: {{ $rataRataNilai ?? '-' }}
+                        </span>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="text-base font-extrabold text-slate-900 group-hover:text-emerald-700 transition">
+                            Nilai &amp; Evaluasi Belajar
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-1">
+                            Lihat rekap ketuntasan modul, nilai tugas, dan catatan penilaian guru.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-600">
+                        <span>Lihat Rekap Nilai</span>
+                        <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                    </div>
+                </a>
             </div>
+        </section>
 
-            <!-- KOLOM KANAN: Informasi Jadwal Ujian Khusus Kelas Siswa -->
-            <div class="lg:col-span-5 bg-white p-6 md:p-8 rounded-2xl border border-slate-300 shadow-xs space-y-4">
-                <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                    <div>
-                        <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Jadwal Ujian Kelas</h2>
-                        <p class="text-[11px] text-slate-500">Khusus {{ $siswa->kelas->nama_kelas ?? 'Kelas Anda' }}</p>
-                    </div>
-                    <span
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        Real-time
-                    </span>
-                </div>
-
-                <div class="space-y-3">
-                    @forelse ($daftarUjian as $ujian)
-                        @php
-                            $pengerjaan = isset($riwayatPengerjaan) ? $riwayatPengerjaan->get($ujian->id) : null;
-                            $sudahSelesai = $pengerjaan && ($pengerjaan->status === 'selesai' || !empty($pengerjaan->waktu_selesai));
-                            $sedangMengerjakan = $pengerjaan && !$sudahSelesai;
-                            $isAktif = ($ujian->status ?? 'aktif') === 'aktif';
-                            $namaSesi = $ujian->nama_ujian ?? $ujian->judul ?? ($ujian->mapel->nama_mapel ?? 'Ujian CBT');
-                            $isTerpilih = (string) old('ujian_id', $ujianUtama?->id) === (string) $ujian->id;
-
-                            $nilaiDirilis = method_exists($ujian, 'isNilaiDirilis')
-                                ? $ujian->isNilaiDirilis()
-                                : (bool) ($ujian->tampilkan_nilai ?? false);
-                        @endphp
-
-                        <div data-ujian-card="{{ $ujian->id }}" data-ujian-nama="{{ $namaSesi }}"
-                            data-ujian-aturan="{{ $ujian->aturan_ujian ?? '' }}" onclick="pilihUjian(this)"
-                            class="p-4 border rounded-xl transition group cursor-pointer {{ $isTerpilih ? 'ring-2 ring-blue-500 border-blue-400 bg-blue-50/20' : ($isAktif && !$sudahSelesai ? 'border-emerald-200 bg-emerald-50/30 hover:bg-white hover:border-emerald-400' : 'border-slate-200 bg-slate-50 hover:bg-white') }}">
-                            <div class="flex justify-between items-start gap-2 mb-2">
-                                <h3 class="font-bold text-slate-800 text-sm group-hover:text-blue-700 transition">
-                                    {{ $namaSesi }}
-                                </h3>
-
-                                @if ($sudahSelesai)
-                                    <span
-                                        class="shrink-0 px-2 py-0.5 bg-indigo-100 text-indigo-800 border border-indigo-200 rounded text-[10px] font-extrabold uppercase tracking-wide">
-                                        Selesai
-                                    </span>
-                                @elseif ($sedangMengerjakan)
-                                    <span
-                                        class="shrink-0 px-2 py-0.5 bg-amber-100 text-amber-800 border border-amber-200 rounded text-[10px] font-extrabold uppercase tracking-wide">
-                                        Lanjutkan
-                                    </span>
-                                @elseif ($isAktif)
-                                    <span
-                                        class="shrink-0 px-2 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded text-[10px] font-extrabold uppercase tracking-wide">
-                                        Aktif
-                                    </span>
-                                @else
-                                    <span
-                                        class="shrink-0 px-2 py-0.5 bg-slate-200 text-slate-700 rounded text-[10px] font-extrabold uppercase tracking-wide">
-                                        Terjadwal
-                                    </span>
-                                @endif
-                            </div>
-
-                            <div class="flex flex-col gap-1.5 text-xs text-slate-600">
-                                <div class="flex items-center gap-2">
-                                    <i class="fa-solid fa-book w-4 text-center text-slate-400"></i>
-                                    <span
-                                        class="font-semibold text-emerald-700">{{ $ujian->mapel->nama_mapel ?? '-' }}</span>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <i class="fa-solid fa-users w-4 text-center text-slate-400"></i>
-                                    <span
-                                        class="font-semibold text-slate-700">{{ $ujian->kelas->nama_kelas ?? 'Semua Kelas' }}</span>
-                                </div>
-                                @if (!empty($ujian->waktu_mulai))
-                                    <div class="flex items-center gap-2">
-                                        <i class="fa-regular fa-calendar w-4 text-center text-slate-400"></i>
-                                        <span>
-                                            {{ \Carbon\Carbon::parse($ujian->waktu_mulai)->locale('id')->translatedFormat('d M Y, H:i') }}
-                                            @if (!empty($ujian->waktu_selesai))
-                                                - {{ \Carbon\Carbon::parse($ujian->waktu_selesai)->format('H:i') }} WIB
-                                            @endif
-                                        </span>
-                                    </div>
-                                @endif
-                                <div class="flex items-center gap-2">
-                                    <i class="fa-solid fa-clock w-4 text-center text-slate-400"></i>
-                                    <span>Durasi: <b class="text-slate-700">{{ $ujian->durasi ?? '-' }} Menit</b></span>
-                                </div>
-                            </div>
-
-                            @if ($sudahSelesai)
-                                <div
-                                    class="mt-3 pt-2.5 border-t border-slate-200/80 flex items-center justify-between text-xs">
-                                    <span class="text-slate-500 font-medium">Hasil Ujian:</span>
-                                    @if ($nilaiDirilis)
-                                        <span
-                                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-600 text-white font-extrabold">
-                                            <i class="fa-solid fa-award text-[10px]"></i>
-                                            Nilai: {{ number_format((float) ($pengerjaan->nilai ?? 0), 2) }}
-                                        </span>
-                                    @else
-                                        <span
-                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-semibold">
-                                            <i class="fa-solid fa-lock text-[10px]"></i> Menunggu Rilis Nilai
-                                        </span>
-                                    @endif
-                                </div>
-                            @elseif ($isAktif)
-                                <div
-                                    class="mt-3 pt-2.5 border-t border-slate-200/80 flex items-center justify-between text-[11px] font-semibold text-blue-700">
-                                    <span>Klik untuk memilih sesi & ketik token</span>
-                                    <i class="fa-solid fa-arrow-left hidden lg:inline"></i>
-                                </div>
-                            @endif
-                        </div>
-                    @empty
-                        <div
-                            class="py-8 px-4 text-center text-slate-500 text-xs italic bg-slate-50 rounded-xl border border-dashed border-slate-300">
-                            Belum ada jadwal ujian untuk kelas {{ $siswa->kelas->nama_kelas ?? 'Anda' }} saat ini.
-                        </div>
-                    @endforelse
-                </div>
-            </div>
-
-        </div>
-
-        <!-- BAGIAN BAWAH: Riwayat & Hasil Ujian CAT (Berdasarkan Status Rilis Nilai SuperAdmin) -->
-        <div class="bg-white p-6 md:p-8 rounded-2xl border border-slate-300 shadow-xs space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <!-- MENU MATA PELAJARAN KELAS -->
+        <section class="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
-                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                        <i class="fa-solid fa-square-poll-vertical text-blue-600"></i>
-                        <span>Hasil &amp; Nilai Ujian Saya</span>
+                    <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group text-blue-600"></i>
+                        <span>Menu Mata Pelajaran {{ $namaKelas }}</span>
                     </h2>
                     <p class="text-[11px] text-slate-500 mt-0.5">
-                        Nilai akhir akan tampil secara otomatis setelah SuperAdmin merilis hasil ujian.
+                        Pilih mata pelajaran untuk langsung masuk ke lembar kerja modulnya.
                     </p>
                 </div>
-                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">
-                    Total Selesai: {{ $daftarHasil->count() }}
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">
+                    {{ $listMapel->count() }} Mapel
                 </span>
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs border-collapse">
-                    <thead>
-                        <tr class="bg-slate-50 text-slate-600 border-y border-slate-200 uppercase text-[11px]">
-                            <th class="py-3 px-3 w-10 text-center">No</th>
-                            <th class="py-3 px-3">Nama Ujian &amp; Mapel</th>
-                            <th class="py-3 px-3">Waktu Selesai</th>
-                            <th class="py-3 px-3 text-center">KKM</th>
-                            <th class="py-3 px-3 text-center">Nilai Akhir</th>
-                            <th class="py-3 px-3 text-center">Keterangan</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-200">
-                        @forelse ($daftarHasil as $idx => $hasil)
-                            @php
-                                $ujianHasil = $hasil->ujian;
-                                $isDirilis = isset($hasil->is_nilai_dirilis)
-                                    ? (bool) $hasil->is_nilai_dirilis
-                                    : ($ujianHasil && (method_exists($ujianHasil, 'isNilaiDirilis')
-                                        ? $ujianHasil->isNilaiDirilis()
-                                        : (bool) ($ujianHasil->tampilkan_nilai ?? false)));
+            @if ($listMapel->isEmpty())
+                <div class="py-8 px-4 text-center text-slate-500 text-xs italic bg-slate-50 rounded-xl border border-dashed border-slate-300">
+                    Belum ada mata pelajaran yang ditautkan ke {{ $namaKelas }}.
+                </div>
+            @else
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    @foreach ($listMapel as $mapel)
+                        @php
+                            $namaMapel = $mapel->nama_mapel ?? $mapel->nama ?? 'Mata Pelajaran';
+                            $statMapel = $progresPerMapel[$mapel->id] ?? null;
 
-                                $nilaiAngka = (float) ($hasil->nilai ?? 0);
-                                $kkmUjian = (float) ($ujianHasil->kkm ?? 75);
-                                $lulusKkm = $nilaiAngka >= $kkmUjian;
-                            @endphp
-                            <tr class="hover:bg-slate-50/80 transition">
-                                <td class="py-3 px-3 text-center font-semibold text-slate-500">{{ $idx + 1 }}</td>
-                                <td class="py-3 px-3">
-                                    <div class="font-bold text-slate-800">
-                                        {{ $ujianHasil->nama_ujian ?? 'Ujian CAT #' . $hasil->ujian_id }}
+                            if ($statMapel) {
+                                $totMapel = $statMapel['total'];
+                                $selMapel = $statMapel['selesai'];
+                                $pctMapel = $statMapel['persen'];
+                            } else {
+                                $mMapel   = $listMateri->where('mapel_id', $mapel->id);
+                                $tMapel   = $listTugas->where('mapel_id', $mapel->id);
+                                $totMapel = $mMapel->count() + $tMapel->count();
+                                $selMapel = $mMapel->where('is_completed', true)->count() + $tMapel->where('is_completed', true)->count();
+                                $pctMapel = $totMapel > 0 ? (int) round(($selMapel / $totMapel) * 100) : 0;
+                            }
+
+                            $modulTargetMapel = $listMateri
+                                ->where('mapel_id', $mapel->id)
+                                ->firstWhere(fn($m) => ($m->is_unlocked ?? false) && !($m->is_completed ?? false))
+                                ?? $listMateri->where('mapel_id', $mapel->id)->first();
+
+                            $urlMapel = $modulTargetMapel
+                                ? route('siswa.modul.show', $modulTargetMapel->id)
+                                : route('siswa.modul.show');
+                        @endphp
+
+                        <a href="{{ $urlMapel }}"
+                            class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-blue-50/40 hover:border-blue-400 transition flex flex-col justify-between group">
+                            <div>
+                                <div class="flex items-center justify-between mb-2.5">
+                                    <div class="w-9 h-9 rounded-lg bg-blue-100 text-blue-700 group-hover:bg-blue-600 group-hover:text-white transition flex items-center justify-center font-bold text-xs">
+                                        <i class="fa-solid fa-book"></i>
                                     </div>
-                                    <div class="text-[11px] text-emerald-700 font-medium">
-                                        {{ $ujianHasil->mapel->nama_mapel ?? '-' }}
-                                    </div>
-                                </td>
-                                <td class="py-3 px-3 text-slate-600">
-                                    @if (!empty($hasil->waktu_selesai))
-                                        {{ \Carbon\Carbon::parse($hasil->waktu_selesai)->locale('id')->translatedFormat('d M Y, H:i') }} WIB
-                                    @elseif (!empty($hasil->updated_at))
-                                        {{ \Carbon\Carbon::parse($hasil->updated_at)->locale('id')->translatedFormat('d M Y, H:i') }} WIB
-                                    @else
-                                        -
-                                    @endif
-                                </td>
-                                <td class="py-3 px-3 text-center font-semibold text-slate-600">
-                                    {{ number_format($kkmUjian, 0) }}
-                                </td>
-                                <td class="py-3 px-3 text-center">
-                                    @if ($isDirilis)
-                                        <span
-                                            class="inline-block px-3 py-1 rounded-lg font-extrabold text-sm {{ $lulusKkm ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
-                                            {{ number_format($nilaiAngka, 2) }}
-                                        </span>
-                                    @else
-                                        <span
-                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-semibold">
-                                            <i class="fa-solid fa-eye-slash text-[10px]"></i>
-                                            Belum Dirilis
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="py-3 px-3 text-center">
-                                    @if ($isDirilis)
-                                        @if ($lulusKkm)
-                                            <span
-                                                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">
-                                                <i class="fa-solid fa-check"></i> Tuntas
-                                            </span>
-                                        @else
-                                            <span
-                                                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold uppercase">
-                                                <i class="fa-solid fa-rotate-right"></i> Belum Tuntas
-                                            </span>
-                                        @endif
-                                    @else
-                                        <span class="text-[11px] text-slate-400 italic">Dalam penilaian / dikunci</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="py-8 text-center text-slate-400 italic">
-                                    Belum ada riwayat ujian yang selesai dikerjakan.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded {{ $pctMapel === 100 && $totMapel > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-white border border-slate-200 text-slate-600' }}">
+                                        {{ $pctMapel }}% Selesai
+                                    </span>
+                                </div>
+                                <h3 class="text-sm font-extrabold text-slate-800 group-hover:text-blue-700 line-clamp-1">
+                                    {{ $namaMapel }}
+                                </h3>
+                                <p class="text-[11px] text-slate-500 mt-0.5">
+                                    {{ $selMapel }}/{{ $totMapel }} Aktivitas Selesai
+                                </p>
+                                <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-2">
+                                    <div class="h-full {{ $pctMapel === 100 ? 'bg-emerald-500' : 'bg-blue-600' }} rounded-full transition-all"
+                                        style="width: {{ $pctMapel }}%"></div>
+                                </div>
+                            </div>
+                            <div class="mt-3 pt-2.5 border-t border-slate-200/70 flex items-center justify-between text-[11px] font-bold text-blue-700">
+                                <span>Buka Lembar Modul</span>
+                                <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            @endif
+        </section>
 
     </main>
 
     <!-- FOOTER -->
     <footer class="py-4 text-center text-xs text-slate-500 border-t border-slate-200 bg-white mt-auto">
-        &copy; {{ date('Y') }} Copyright: MahesAPP. All rights reserved.
+        &copy; {{ date('Y') }} Portal E-Learning - {{ $namaSekolah }}. All rights reserved.
     </footer>
 
-    <!-- SCRIPT UNTUK TOGGLE TOMBOL SUBMIT & PILIH JADWAL UJIAN -->
-    <script>
-        const defaultTataTertibHtml = `1. Peserta ujian wajib menjunjung tinggi kejujuran.<br>
-2. Dilarang membuka tab lain, browser, atau aplikasi tambahan selama ujian berlangsung (sistem layar penuh/fullscreen akan aktif).<br>
-3. Jika keluar dari layar ujian lebih dari batas yang ditentukan, sistem otomatis menyimpan jawaban dan mengakhiri sesi ujian Anda.<br>
-4. Waktu pengerjaan akan terus berjalan meskipun Anda keluar sistem atau perangkat mati.<br>
-5. Dilarang mendokumentasikan atau menyebarkan soal ujian dalam bentuk apapun.<br>
-6. Pastikan koneksi internet stabil sebelum mulai mengerjakan.`;
-
-        function toggleSubmitButton() {
-            const checkbox = document.getElementById('persetujuan');
-            const btnSubmit = document.getElementById('btn-submit');
-
-            if (checkbox && checkbox.checked) {
-                btnSubmit.disabled = false;
-                btnSubmit.classList.remove('bg-slate-300', 'text-slate-500', 'cursor-not-allowed');
-                btnSubmit.classList.add('bg-blue-700', 'hover:bg-blue-800', 'active:bg-blue-900', 'text-white', 'cursor-pointer');
-            } else if (btnSubmit) {
-                btnSubmit.disabled = true;
-                btnSubmit.classList.add('bg-slate-300', 'text-slate-500', 'cursor-not-allowed');
-                btnSubmit.classList.remove('bg-blue-700', 'hover:bg-blue-800', 'active:bg-blue-900', 'text-white', 'cursor-pointer');
-            }
-        }
-
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML.replace(/\n/g, '<br>');
-        }
-
-        function pilihUjian(cardEl) {
-            if (!cardEl) return;
-
-            const ujianId = cardEl.getAttribute('data-ujian-id') || '';
-            const ujianNama = cardEl.getAttribute('data-ujian-nama') || 'Ujian CBT';
-            const ujianAturan = cardEl.getAttribute('data-ujian-aturan') || '';
-
-            const hiddenUjian = document.getElementById('input-ujian-id');
-            if (hiddenUjian && ujianId) {
-                hiddenUjian.value = ujianId;
-            }
-
-            const badgeEl = document.getElementById('badge-ujian-terpilih');
-            if (badgeEl) {
-                badgeEl.textContent = `Sesi: ${ujianNama}`;
-            }
-
-            const aturanBox = document.getElementById('box-tata-tertib');
-            if (aturanBox) {
-                aturanBox.innerHTML = ujianAturan.trim() !== ''
-                    ? escapeHtml(ujianAturan)
-                    : defaultTataTertibHtml;
-            }
-
-            document.querySelectorAll('[data-ujian-card]').forEach(el => {
-                el.classList.remove('ring-2', 'ring-blue-500', 'border-blue-400', 'bg-blue-50/20');
-            });
-            cardEl.classList.add('ring-2', 'ring-blue-500', 'border-blue-400', 'bg-blue-50/20');
-
-            const inputToken = document.getElementById('input-token');
-            if (inputToken) {
-                inputToken.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                inputToken.focus();
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', function () {
-            toggleSubmitButton();
-
-            const inputToken = document.getElementById('input-token');
-            if (inputToken) {
-                inputToken.addEventListener('input', function () {
-                    this.value = this.value.toUpperCase().replace(/\s+/g, '');
-                });
-            }
-        });
-    </script>
 </body>
 
 </html>

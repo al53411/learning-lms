@@ -24,10 +24,14 @@ class AppServiceProvider extends ServiceProvider
         }
 
         // Cek dulu apakah tabel 'sekolahs' sudah dibuat di database agar tidak error saat migration
-        if (Schema::hasTable('sekolahs')) {
-            // Ambil data sekolah ID 1, jika kosong gunakan nama default
-            $profilSekolah = Sekolah::first() ?? new Sekolah(['nama_sekolah' => 'SDN KAWU 1']);
-        } else {
+        try {
+            if (Schema::hasTable('sekolahs')) {
+                // Ambil data sekolah ID 1, jika kosong gunakan nama default
+                $profilSekolah = Sekolah::first() ?? new Sekolah(['nama_sekolah' => 'SDN KAWU 1']);
+            } else {
+                $profilSekolah = new Sekolah(['nama_sekolah' => 'SDN KAWU 1']);
+            }
+        } catch (\Throwable $e) {
             $profilSekolah = new Sekolah(['nama_sekolah' => 'SDN KAWU 1']);
         }
 

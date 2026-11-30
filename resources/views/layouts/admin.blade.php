@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard CAT')</title>
+    <title>@yield('title', 'Dashboard LMS Sekolah')</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -129,7 +129,15 @@
                             {{ $currentUser->sekolah->nama_sekolah ?? $profilSekolah->nama_sekolah ?? 'Sistem Sekolah' }}
                         </span>
                         <span class="text-[10px] text-blue-100 font-medium uppercase">
-                            {{ $isPetugasUjian ? 'Petugas CAT (' . $userRole . ')' : 'Admin Sekolah CAT' }}
+                            @if($isPetugasUjian)
+                                Petugas LMS ({{ $userRole }})
+                            @elseif($userRole === 'kepsek')
+                                Kepala Sekolah LMS
+                            @elseif($userRole === 'guru')
+                                Portal LMS Guru
+                            @else
+                                Admin Sekolah LMS
+                            @endif
                         </span>
                     </div>
                 </div>
@@ -139,109 +147,171 @@
                 </button>
             </div>
 
-            <!-- Navigasi Menu -->
+            <!-- Navigasi Menu LMS -->
             <div class="flex-1 overflow-y-auto px-3 py-4 space-y-1 bg-slate-100">
                 @if(!$isPetugasUjian)
                     <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Menu Utama</p>
 
                     <!-- Dashboard -->
-                    <a href="{{ Route::has('admin.dashboard') ? route('admin.dashboard') : url('/admin/dashboard') }}"
-                        class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.dashboard') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                    @php
+                        $dashboardRoute = $userRole === 'guru' && Route::has('guru.dashboard')
+                            ? route('guru.dashboard')
+                            : (Route::has('admin.dashboard') ? route('admin.dashboard') : url('/admin/dashboard'));
+                        $isDashboardActive = request()->routeIs('admin.dashboard', 'guru.dashboard');
+                    @endphp
+                    <a href="{{ $dashboardRoute }}"
+                        class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ $isDashboardActive ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                         <i
-                            class="fa-solid fa-chart-pie w-5 text-center {{ request()->routeIs('admin.dashboard') ? 'text-white' : 'text-blue-600' }}"></i>
-                        <span>Dashboard</span>
+                            class="fa-solid fa-chart-pie w-5 text-center {{ $isDashboardActive ? 'text-white' : 'text-blue-600' }}"></i>
+                        <span>Dashboard LMS</span>
                     </a>
 
-                    <!-- Profil Sekolah -->
-                    <a href="{{ Route::has('admin.sekolah.index') ? route('admin.sekolah.index') : '#' }}"
-                        class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.sekolah.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                        <i
-                            class="fa-solid fa-school w-5 text-center {{ request()->routeIs('admin.sekolah.*') ? 'text-white' : 'text-blue-600' }}"></i>
-                        <span>Profil Sekolah</span>
-                    </a>
+                    @if($userRole !== 'guru')
+                        <!-- Profil Sekolah -->
+                        <a href="{{ Route::has('admin.sekolah.index') ? route('admin.sekolah.index') : '#' }}"
+                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.sekolah.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                            <i
+                                class="fa-solid fa-school w-5 text-center {{ request()->routeIs('admin.sekolah.*') ? 'text-white' : 'text-blue-600' }}"></i>
+                            <span>Profil Sekolah</span>
+                        </a>
 
-                    <!-- Input / Data Siswa -->
-                    <a href="{{ Route::has('admin.siswa.index') ? route('admin.siswa.index') : '#' }}"
-                        class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.siswa.index') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                        <i
-                            class="fa-solid fa-user-graduate w-5 text-center {{ request()->routeIs('admin.siswa.index') ? 'text-white' : 'text-blue-600' }}"></i>
-                        <span>Input Data Siswa</span>
-                    </a>
+                        <!-- Tahun Ajaran -->
+                        @if(Route::has('admin.tahun-ajaran.index'))
+                            <a href="{{ route('admin.tahun-ajaran.index') }}"
+                                class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.tahun-ajaran.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                                <i
+                                    class="fa-solid fa-calendar-check w-5 text-center {{ request()->routeIs('admin.tahun-ajaran.*') ? 'text-white' : 'text-blue-600' }}"></i>
+                                <span>Tahun Ajaran</span>
+                            </a>
+                        @endif
 
-                    <!-- Cetak Kartu Ujian -->
-                    <a href="{{ Route::has('admin.siswa.cetak-kartu') ? route('admin.siswa.cetak-kartu') : (Route::has('admin.siswa.cetak-kartu-kelas') ? route('admin.siswa.cetak-kartu-kelas') : '#') }}"
-                        class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.siswa.cetak-kartu*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                        <i
-                            class="fa-solid fa-id-card w-5 text-center {{ request()->routeIs('admin.siswa.cetak-kartu*') ? 'text-white' : 'text-blue-600' }}"></i>
-                        <span>Cetak Kartu Ujian</span>
-                    </a>
+                        <div class="pt-3 pb-1">
+                            <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Akademik &amp; Rombel</p>
+                        </div>
+
+                        <!-- Data Guru / Pendidik -->
+                        @if(Route::has('admin.guru.index'))
+                            <a href="{{ route('admin.guru.index') }}"
+                                class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.guru.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                                <i
+                                    class="fa-solid fa-chalkboard-user w-5 text-center {{ request()->routeIs('admin.guru.*') ? 'text-white' : 'text-indigo-600' }}"></i>
+                                <span>Data Pendidik / Guru</span>
+                            </a>
+                        @endif
+
+                        <!-- Data Siswa -->
+                        <a href="{{ Route::has('admin.siswa.index') ? route('admin.siswa.index') : '#' }}"
+                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.siswa.index', 'admin.siswa.create', 'admin.siswa.edit') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                            <i
+                                class="fa-solid fa-user-graduate w-5 text-center {{ request()->routeIs('admin.siswa.index', 'admin.siswa.create', 'admin.siswa.edit') ? 'text-white' : 'text-blue-600' }}"></i>
+                            <span>Data Peserta Didik</span>
+                        </a>
+
+                        <!-- Rombel / Kelas -->
+                        @if(Route::has('admin.kelas.index'))
+                            <a href="{{ route('admin.kelas.index') }}"
+                                class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.kelas.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                                <i
+                                    class="fa-solid fa-chalkboard w-5 text-center {{ request()->routeIs('admin.kelas.*') ? 'text-white' : 'text-sky-600' }}"></i>
+                                <span>Rombel / Kelas</span>
+                            </a>
+                        @endif
+
+                        <!-- Mata Pelajaran -->
+                        @if(Route::has('admin.mapel.index'))
+                            <a href="{{ route('admin.mapel.index') }}"
+                                class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.mapel.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                                <i
+                                    class="fa-solid fa-book-open w-5 text-center {{ request()->routeIs('admin.mapel.*') ? 'text-white' : 'text-emerald-600' }}"></i>
+                                <span>Mata Pelajaran</span>
+                            </a>
+                        @endif
+
+                        <!-- Kartu Akses Siswa -->
+                        <a href="{{ Route::has('admin.siswa.cetak-kartu') ? route('admin.siswa.cetak-kartu') : (Route::has('admin.siswa.cetak-kartu-kelas') ? route('admin.siswa.cetak-kartu-kelas') : '#') }}"
+                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.siswa.cetak-kartu*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                            <i
+                                class="fa-solid fa-id-card w-5 text-center {{ request()->routeIs('admin.siswa.cetak-kartu*') ? 'text-white' : 'text-blue-600' }}"></i>
+                            <span>Kartu Akses Siswa</span>
+                        </a>
+                    @else
+                        <!-- Data Siswa untuk Guru -->
+                        <a href="{{ Route::has('admin.siswa.index') ? route('admin.siswa.index') : '#' }}"
+                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.siswa.index') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                            <i
+                                class="fa-solid fa-user-graduate w-5 text-center {{ request()->routeIs('admin.siswa.index') ? 'text-white' : 'text-blue-600' }}"></i>
+                            <span>Daftar Peserta Didik</span>
+                        </a>
+                    @endif
 
                     <div class="pt-3 pb-1">
-                        <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Manajemen CAT</p>
+                        <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Pembelajaran &amp; Evaluasi</p>
                     </div>
 
-                    <!-- Atur Sesi Ujian -->
-                    <a href="{{ Route::has('admin.sesi.index') ? route('admin.sesi.index') : '#' }}"
-                        class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.sesi.*', 'admin.cat.sesi.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                        <i
-                            class="fa-solid fa-clock-rotate-left w-5 text-center {{ request()->routeIs('admin.sesi.*', 'admin.cat.sesi.*') ? 'text-white' : 'text-blue-600' }}"></i>
-                        <span>Atur Sesi Ujian</span>
-                    </a>
-
-                    <!-- Token Ujian (Dari Super Admin) -->
-                    <a href="{{ Route::has('admin.token.index') ? route('admin.token.index') : '#' }}"
-                        class="nav-link-loader flex items-center justify-between px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.token.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                        <div class="flex items-center space-x-3 truncate">
-                            <i
-                                class="fa-solid fa-key w-5 text-center {{ request()->routeIs('admin.token.*') ? 'text-white' : 'text-blue-600' }}"></i>
-                            <span class="truncate">Token Ujian CAT</span>
-                        </div>
-                    </a>
-
-                    <!-- Daftar Paket Soal -->
+                    <!-- Daftar Paket Soal & Materi -->
                     <a href="{{ Route::has('admin.soal.paket') ? route('admin.soal.paket') : '#' }}"
                         class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.soal.paket') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                         <i
-                            class="fa-solid fa-layer-group w-5 text-center {{ request()->routeIs('admin.soal.paket') ? 'text-white' : 'text-blue-600' }}"></i>
-                        <span>Daftar Paket Soal</span>
+                            class="fa-solid fa-layer-group w-5 text-center {{ request()->routeIs('admin.soal.paket') ? 'text-white' : 'text-amber-600' }}"></i>
+                        <span>Bank Paket Soal</span>
                     </a>
+
+                    @if($userRole !== 'guru')
+                        <!-- Atur Ruang & Sesi Evaluasi -->
+                        <a href="{{ Route::has('admin.sesi.index') ? route('admin.sesi.index') : '#' }}"
+                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.sesi.*', 'admin.cat.sesi.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                            <i
+                                class="fa-solid fa-clock-rotate-left w-5 text-center {{ request()->routeIs('admin.sesi.*', 'admin.cat.sesi.*') ? 'text-white' : 'text-purple-600' }}"></i>
+                            <span>Ruang &amp; Sesi Evaluasi</span>
+                        </a>
+
+                        <!-- Token Evaluasi -->
+                        <a href="{{ Route::has('admin.token.index') ? route('admin.token.index') : '#' }}"
+                            class="nav-link-loader flex items-center justify-between px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.token.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                            <div class="flex items-center space-x-3 truncate">
+                                <i
+                                    class="fa-solid fa-key w-5 text-center {{ request()->routeIs('admin.token.*') ? 'text-white' : 'text-amber-600' }}"></i>
+                                <span class="truncate">Token Evaluasi LMS</span>
+                            </div>
+                        </a>
+                    @endif
 
                     <!-- Hasil & Rekap Nilai -->
                     <a href="{{ Route::has('admin.ujian.rekap') ? route('admin.ujian.rekap') : url('/admin/hasil-ujian') }}"
                         class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.ujian.rekap*', 'admin.ujian.hasil*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                         <i
-                            class="fa-solid fa-clipboard-check w-5 text-center {{ request()->routeIs('admin.ujian.rekap*', 'admin.ujian.hasil*') ? 'text-white' : 'text-blue-600' }}"></i>
-                        <span>Hasil & Rekap Nilai</span>
+                            class="fa-solid fa-clipboard-check w-5 text-center {{ request()->routeIs('admin.ujian.rekap*', 'admin.ujian.hasil*') ? 'text-white' : 'text-emerald-600' }}"></i>
+                        <span>Rekap &amp; Hasil Belajar</span>
                     </a>
                 @endif
 
-                <!-- KELOMPOK SATU SIDEBAR: PROKTOR, PENGAWAS & KOREKTOR -->
+                <!-- KELOMPOK MONITORING & KOREKSI -->
                 <div class="{{ !$isPetugasUjian ? 'pt-3 pb-1' : 'pb-1' }}">
                     <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">
-                        Proktor, Pengawas &amp; Korektor
+                        Monitoring &amp; Koreksi
                     </p>
                 </div>
 
                 @if(!$isPetugasUjian || $userRole === 'proktor')
-                    <!-- Proktor: Kelola Data Korektor / Petugas & Monitoring Ujian -->
+                    <!-- Tim Korektor -->
                     <a href="{{ Route::has('admin.korektor.index') ? route('admin.korektor.index') : url('/admin/korektor') }}"
                         class="nav-link-loader flex items-center justify-between px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.korektor.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                         <div class="flex items-center space-x-3 truncate">
                             <i
                                 class="fa-solid fa-user-gear w-5 text-center {{ request()->routeIs('admin.korektor.*') ? 'text-white' : 'text-sky-600' }}"></i>
-                            <span class="truncate">Korektor</span>
+                            <span class="truncate">Tim Korektor</span>
                         </div>
                     </a>
                 @endif
 
                 @if(!$isPetugasUjian || in_array($userRole, ['proktor', 'pengawas']))
-                    <!-- Pengawas: Monitoring Ujian & Berita Acara -->
+                    <!-- Monitoring Pembelajaran / Evaluasi -->
                     <a href="{{ Route::has('admin.ujian.index') ? route('admin.ujian.index') : url('/admin/ujian') }}"
                         class="nav-link-loader flex items-center justify-between px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.ujian.index', 'admin.ujian.monitoring*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                         <div class="flex items-center space-x-3 truncate">
                             <i
                                 class="fa-solid fa-desktop w-5 text-center {{ request()->routeIs('admin.ujian.index', 'admin.ujian.monitoring*') ? 'text-white' : 'text-blue-600' }}"></i>
-                            <span class="truncate">Monitoring Ujian</span>
+                            <span class="truncate">Monitoring Evaluasi</span>
                         </div>
                     </a>
 
@@ -250,7 +320,7 @@
                         <div class="flex items-center space-x-3 truncate">
                             <i
                                 class="fa-solid fa-file-signature w-5 text-center {{ request()->routeIs('admin.ujian.berita-acara*') ? 'text-white' : 'text-blue-600' }}"></i>
-                            <span class="truncate">Berita Acara Ujian</span>
+                            <span class="truncate">Berita Acara Evaluasi</span>
                         </div>
                     </a>
                 @endif
@@ -289,10 +359,18 @@
 
                     <div class="flex items-center space-x-2 text-xs sm:text-sm text-slate-600 truncate">
                         <span class="font-semibold text-blue-600 hidden sm:inline">
-                            {{ $isPetugasUjian ? ucfirst($userRole) : 'Admin Sekolah' }}
+                            @if($isPetugasUjian)
+                                {{ ucfirst($userRole) }} LMS
+                            @elseif($userRole === 'kepsek')
+                                Kepala Sekolah
+                            @elseif($userRole === 'guru')
+                                Guru LMS
+                            @else
+                                Admin Sekolah
+                            @endif
                         </span>
                         <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 hidden sm:inline"></i>
-                        <span class="text-slate-800 font-semibold truncate">@yield('page_title', 'Dashboard CAT')</span>
+                        <span class="text-slate-800 font-semibold truncate">@yield('page_title', 'Dashboard LMS')</span>
                     </div>
 
                 </div>

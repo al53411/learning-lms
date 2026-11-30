@@ -16,17 +16,7 @@ class AuthController extends Controller
     public function showLoginForm()
     {
         if (Auth::guard('siswa')->check()) {
-            $siswa = Auth::guard('siswa')->user();
-            $tokenDb = DB::table('siswas')->where('id', $siswa->id)->value('session_token');
-
-            if (!empty($tokenDb) && $tokenDb === session('siswa_session_token')) {
-                return redirect()->route('siswa.dashboard');
-            }
-
-            // Jika di DB sudah di-reset Admin tapi cookie browser masih nyangkut, bersihkan sekalian
-            Auth::guard('siswa')->logout();
-            request()->session()->invalidate();
-            request()->session()->regenerateToken();
+            return redirect()->route('siswa.dashboard');
         }
 
         return view('siswa.login');
@@ -45,7 +35,7 @@ class AuthController extends Controller
         $nisn = trim($request->nisn);
         $passwordInput = trim($request->password);
 
-        // 1. Cari data siswa berdasarkan NISN (antisipasi jika ada spasi di kolom nisn DB)
+        // 1. Cari data siswa berdasarkan NISN
         $siswa = Siswa::where('nisn', $nisn)
             ->orWhereRaw('TRIM(nisn) = ?', [$nisn])
             ->first();
@@ -74,52 +64,24 @@ class AuthController extends Controller
             ])->onlyInput('nisn');
         }
 
-        // 4. Ambil nilai session_token terbaru langsung dari database (hindari cache model)
-        $tokenAktifDb = DB::table('siswas')
-            ->where('id', $siswa->id)
-            ->value('session_token');
-
-        if (!empty($tokenAktifDb)) {
-            $sesiMasihHidup = true;
-
-            // Verifikasi ke tabel sessions: jika baris sesi sudah dihapus Admin / expired, izinkan login
-            if (config('session.driver') === 'database' && Schema::hasTable('sessions')) {
-                $batasAktif = now()->subMinutes((int) config('session.lifetime', 120))->timestamp;
-
-                $sesiMasihHidup = DB::table('sessions')
-                    ->where('payload', 'LIKE', '%' . $tokenAktifDb . '%')
-                    ->where('last_activity', '>=', $batasAktif)
-                    ->exists();
-            }
-
-            if ($sesiMasihHidup) {
-                return back()->withErrors([
-                    'login_error' => 'Akun Anda sedang aktif di perangkat lain! Jika browser tertutup atau ganti perangkat, minta Proktor/Admin menekan tombol Reset Login.',
-                ])->onlyInput('nisn');
-            }
-
-            // Sesi lama sudah hilang di tabel sessions -> bersihkan otomatis
-            DB::table('siswas')
-                ->where('id', $siswa->id)
-                ->update(['session_token' => null]);
-        }
-
-        // 5. Login-kan siswa menggunakan guard 'siswa' & regenerate session
-        Auth::guard('siswa')->login($siswa);
+        // 4. Login-kan siswa menggunakan guard 'siswa' & regenerate session (tanpa blokir perangkat lain)
+        Auth::guard('siswa')->login($siswa, true);
         $request->session()->regenerate();
         $request->session()->forget('url.intended');
 
-        // 6. Generate token sesi baru & simpan serentak ke session serta database
-        $tokenSesi = Str::random(60);
-        $request->session()->put('siswa_session_token', $tokenSesi);
-        $request->session()->save();
+        // 5. Timpa session_token baru agar perangkat yang baru login langsung aktif (auto-takeover)
+        if (Schema::hasColumn('siswas', 'session_token')) {
+            $tokenSesi = Str::random(60);
+            $request->session()->put('siswa_session_token', $tokenSesi);
+            $request->session()->save();
 
-        DB::table('siswas')
-            ->where('id', $siswa->id)
-            ->update([
-                'session_token' => $tokenSesi,
-                'updated_at'    => now(),
-            ]);
+            DB::table('siswas')
+                ->where('id', $siswa->id)
+                ->update([
+                    'session_token' => $tokenSesi,
+                    'updated_at'    => now(),
+                ]);
+        }
 
         return redirect()->route('siswa.dashboard');
     }
@@ -128,7 +90,7 @@ class AuthController extends Controller
     {
         $siswa = Auth::guard('siswa')->user();
 
-        if ($siswa) {
+        if ($siswa && Schema::hasColumn('siswas', 'session_token')) {
             DB::table('siswas')
                 ->where('id', $siswa->id)
                 ->update([

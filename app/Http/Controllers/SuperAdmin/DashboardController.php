@@ -3,45 +3,55 @@
 namespace App\Http\Controllers\Superadmin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Sekolah; 
+use App\Models\Mapel;
+use App\Models\ModulAjar;
+use App\Models\Sekolah;
+use App\Models\Siswa;
+use App\Models\Soal;
+use App\Models\Ujian;
 use App\Models\User;
-use App\Models\Soal; // Atau BankSoal
-use App\Models\Ujian; // Atau JadwalUjian
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
     public function index()
     {
-        // 1. Hitung Total Sekolah
         $totalSekolah = Sekolah::count();
+        $totalMapel   = class_exists(Mapel::class) && Schema::hasTable('mapels') ? Mapel::count() : 0;
 
-        // 2. Hitung Sekolah yang Sudah Menggelar Ujian (CBT Aktif)
         $sekolahAktifUjian = Sekolah::whereHas('users.ujians', function ($query) {
-            $query->where('status', 'aktif'); // Atau filter berdasarkan tanggal ujian
+            $query->where('status', 'aktif');
         })->count();
 
-        // 3. Persentase Keaktifan Sekolah dalam CBT
-        $persenSekolahAktif = $totalSekolah > 0 
-            ? round(($sekolahAktifUjian / $totalSekolah) * 100, 1) 
+        $persenSekolahAktif = $totalSekolah > 0
+            ? round(($sekolahAktifUjian / $totalSekolah) * 100, 1)
             : 0;
 
-        // 4. Hitung Statistik Pengguna & Konten CBT
         $totalKepsek = Sekolah::whereNotNull('nama_kepsek')->where('nama_kepsek', '!=', '')->count();
         $totalGuru   = User::where('role', 'guru')->count();
-        $totalSiswa  = User::where('role', 'siswa')->count(); // Disesuaikan dari tendik ke siswa
-        
-        // 5. Hitung Metrics Khas CBT (Opsional)
-        $totalBankSoal = class_exists(Soal::class) ? Soal::count() : 0;
-        $totalUjian    = class_exists(Ujian::class) ? Ujian::count() : 0;
+        $totalSiswa  = class_exists(Siswa::class) && Schema::hasTable('siswas')
+            ? Siswa::count()
+            : User::where('role', 'siswa')->count();
 
-        // 6. Data Sekolah dengan eager loading relasi pengguna & ujian
-        $sekolahs = Sekolah::withCount(['users as total_siswa' => function ($q) {
-            $q->where('role', 'siswa');
-        }])->paginate(10);
+        $totalBankSoal   = class_exists(Soal::class) && Schema::hasTable('soals') ? Soal::count() : 0;
+        $totalUjian      = class_exists(Ujian::class) && Schema::hasTable('ujians') ? Ujian::count() : 0;
+        $totalUjianAktif = class_exists(Ujian::class) && Schema::hasTable('ujians')
+            ? Ujian::where('status', 'aktif')->count()
+            : 0;
+        $totalModulAjar  = class_exists(ModulAjar::class) && Schema::hasTable('modul_ajars')
+            ? ModulAjar::count()
+            : 0;
+
+        $sekolahs = Sekolah::with(['users.ujians'])
+            ->withCount([
+                'siswas as total_siswa',
+                'gurus as total_guru',
+            ])
+            ->paginate(10);
 
         return view('superadmin.dashboard', compact(
             'totalSekolah',
+            'totalMapel',
             'totalKepsek',
             'totalGuru',
             'totalSiswa',
@@ -49,6 +59,8 @@ class DashboardController extends Controller
             'persenSekolahAktif',
             'totalBankSoal',
             'totalUjian',
+            'totalUjianAktif',
+            'totalModulAjar',
             'sekolahs'
         ));
     }

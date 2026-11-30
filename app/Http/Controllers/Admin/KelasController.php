@@ -5,52 +5,66 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Siswa;
 use App\Models\Kelas;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class KelasController extends Controller
 {
     public function index()
     {
-        $kelas = Kelas::with('siswas')->orderBy('nama_kelas', 'asc')->get();
+        $sekolahId = Auth::user()->sekolah_id;
+
+        // Load relasi siswas, waliKelas, dan gurus sesuai yang dipanggil di Blade
+        $kelas = Kelas::with(['siswas', 'waliKelas', 'gurus'])
+            ->when($sekolahId, fn($q) => $q->where('sekolah_id', $sekolahId))
+            ->orderBy('nama_kelas', 'asc')
+            ->get();
+
         $siswas = Siswa::with('kelas')->latest()->get();
 
-        return view('admin.kelas.index', compact('kelas', 'siswas'));
+        $gurus = User::where('role', 'guru')
+            ->when($sekolahId, fn($q) => $q->where('sekolah_id', $sekolahId))
+            ->orderBy('name', 'asc')
+            ->get();
+
+        $profilSekolah = Auth::user()->sekolah ?? null;
+
+        return view('admin.kelas.index', compact('kelas', 'siswas', 'gurus', 'profilSekolah'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'nama_kelas' => 'required|string|max:255',
-            'tingkat'    => 'nullable|string|max:50',
+            'guru_id'    => 'nullable|exists:users,id',
+            'guru_ids'   => 'nullable|array',
+            'guru_ids.*' => 'exists:users,id',
         ], [
             'nama_kelas.required' => 'Nama kelas wajib diisi.',
         ]);
 
-        Kelas::create([
+        $kelas = Kelas::create([
+            'sekolah_id' => Auth::user()->sekolah_id ?? 1,
             'nama_kelas' => $validated['nama_kelas'],
-            'tingkat'    => $validated['tingkat'] ?? null,
+            'guru_id'    => $validated['guru_id'] ?? null,
         ]);
 
+        // Simpan relasi checkbox guru pengampu jika model Kelas memiliki relasi gurus()
+        if (method_exists($kelas, 'gurus') && !empty($validated['guru_ids'])) {
+            $kelas->gurus()->sync($validated['guru_ids']);
+        }
+
         return redirect()->back()->with('success', 'Data kelas berhasil ditambahkan.');
-    }
-
-    public function show(string $id)
-    {
-        $kelas = Kelas::with('siswas')->findOrFail($id);
-        return view('admin.kelas.show', compact('kelas'));
-    }
-
-    public function edit(string $id)
-    {
-        $kelas = Kelas::findOrFail($id);
-        return view('admin.kelas.edit', compact('kelas'));
     }
 
     public function update(Request $request, string $id)
     {
         $validated = $request->validate([
             'nama_kelas' => 'required|string|max:255',
-            'tingkat'    => 'nullable|string|max:50',
+            'guru_id'    => 'nullable|exists:users,id',
+            'guru_ids'   => 'nullable|array',
+            'guru_ids.*' => 'exists:users,id',
         ], [
             'nama_kelas.required' => 'Nama kelas wajib diisi.',
         ]);
@@ -58,8 +72,12 @@ class KelasController extends Controller
         $kelas = Kelas::findOrFail($id);
         $kelas->update([
             'nama_kelas' => $validated['nama_kelas'],
-            'tingkat'    => $validated['tingkat'] ?? null,
+            'guru_id'    => $validated['guru_id'] ?? null,
         ]);
+
+        if (method_exists($kelas, 'gurus')) {
+            $kelas->gurus()->sync($validated['guru_ids'] ?? []);
+        }
 
         return redirect()->route('admin.kelas.index')->with('success', 'Data kelas berhasil diperbarui.');
     }
@@ -70,6 +88,10 @@ class KelasController extends Controller
 
         if ($kelas->siswas()->count() > 0) {
             return redirect()->back()->with('error', 'Kelas tidak bisa dihapus karena masih memiliki data siswa!');
+        }
+
+        if (method_exists($kelas, 'gurus')) {
+            $kelas->gurus()->detach();
         }
 
         $kelas->delete();

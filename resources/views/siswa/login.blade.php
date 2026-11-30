@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login Ujian CAT - Sistem CBT</title>
+    <title>Login Siswa - Portal E-Learning Sekolah</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="icon" type="image/png" href="{{ asset('logo.png') }}">
@@ -27,11 +27,11 @@
     </style>
 </head>
 
-<body class="bg-slate-200/80 text-slate-800 font-sans min-h-screen flex items-center justify-center p-4 antialiased">
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex items-center justify-center p-4 antialiased">
 
-    <!-- Kartu Utama Gaya Modern Wave UI -->
+    <!-- Kartu Utama Gaya Flat Modern Wave UI -->
     <div
-        class="w-full max-w-[390px] bg-white rounded-[32px] shadow-2xl overflow-hidden relative flex flex-col justify-between min-h-[640px] border border-blue-100">
+        class="w-full max-w-[390px] bg-white rounded-[32px] overflow-hidden relative flex flex-col justify-between min-h-[640px] border-2 border-slate-200/80">
 
         <!-- Gelombang Biru Bagian Atas (2 Lapis) -->
         <div class="relative w-full h-44 select-none pointer-events-none">
@@ -47,16 +47,17 @@
             <div class="absolute top-6 left-7 right-7 flex items-center justify-between text-white">
                 <div class="flex items-center gap-2.5">
                     <div
-                        class="w-12 h-12 rounded-xl bg-white/15 backdrop-blur-xs border border-white/25 p-1.5 flex items-center justify-center">
-                        <img src="{{ asset('logo.png') }}" alt="Logo CAT" class="w-full h-full object-contain">
+                        class="w-12 h-12 rounded-xl bg-white/15 border border-white/30 p-1.5 flex items-center justify-center">
+                        <img src="{{ asset('logo.png') }}" alt="Logo E-Learning" class="w-full h-full object-contain">
                     </div>
                     <div>
-                        <p class="text-xs font-extrabold tracking-wider uppercase leading-none">CAT SYSTEM</p>
-                        <p class="text-[10px] text-blue-100 font-medium mt-0.5">Portal Ujian Siswa</p>
+                        <p class="text-xs font-extrabold tracking-wider uppercase leading-none">E-LEARNING</p>
+                        <p class="text-[10px] text-blue-100 font-medium mt-0.5">Ruang Belajar Siswa</p>
                     </div>
                 </div>
-                <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-[10px] font-semibold tracking-wide">
-                    ONLINE
+                <span
+                    class="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10px] font-semibold tracking-wide">
+                    SISWA
                 </span>
             </div>
         </div>
@@ -64,8 +65,9 @@
         <!-- Area Form Login Tengah -->
         <div class="px-8 pt-2 pb-4 flex-1 flex flex-col justify-center relative z-10">
             <div class="mb-5">
-                <h1 class="text-3xl font-extrabold text-blue-600 tracking-tight">Login</h1>
-                <p class="text-xs text-slate-400 mt-1 font-medium">Masukkan NISN dan PIN untuk memulai ujian</p>
+                <h1 class="text-3xl font-extrabold text-blue-600 tracking-tight">Masuk Kelas</h1>
+                <p class="text-xs text-slate-400 mt-1 font-medium">Masukkan NISN dan kata sandi untuk mengakses materi &
+                    tugas</p>
             </div>
 
             <!-- Alert Error Validasi -->
@@ -92,25 +94,25 @@
             <form id="formLoginSiswa" action="{{ route('siswa.login.post') }}" method="POST" class="space-y-4">
                 @csrf
 
-                <!-- Input NISN -->
+                <!-- Input NISN / Username -->
                 <div>
                     <label for="nisn" class="block text-[11px] font-semibold text-blue-600 mb-1">
-                        NISN Peserta
+                        NISN Siswa
                     </label>
                     <input type="text" id="nisn" name="nisn" value="{{ old('nisn') }}" required autofocus
                         placeholder="Contoh: 0146752372" autocomplete="username"
-                        class="w-full px-3.5 py-2.5 bg-white border border-blue-400 rounded-lg text-xs sm:text-sm text-slate-700 placeholder-slate-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 transition font-medium">
+                        class="w-full px-3.5 py-2.5 bg-slate-50/70 border border-blue-300 rounded-lg text-xs sm:text-sm text-slate-700 placeholder-slate-300 focus:bg-white focus:outline-none focus:border-blue-600 transition font-medium">
                 </div>
 
                 <!-- Input Password -->
                 <div>
                     <label for="password" class="block text-[11px] font-semibold text-blue-600 mb-1">
-                        Password / PIN
+                        Kata Sandi
                     </label>
                     <div class="relative">
                         <input type="password" id="password" name="password" required
                             placeholder="NISN diakhiri tanda *" autocomplete="current-password"
-                            class="w-full pl-3.5 pr-10 py-2.5 bg-white border border-blue-400 rounded-lg text-xs sm:text-sm text-slate-700 placeholder-slate-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 transition font-medium">
+                            class="w-full pl-3.5 pr-10 py-2.5 bg-slate-50/70 border border-blue-300 rounded-lg text-xs sm:text-sm text-slate-700 placeholder-slate-300 focus:bg-white focus:outline-none focus:border-blue-600 transition font-medium">
                         <button type="button" onclick="togglePasswordVisibility()"
                             class="absolute inset-y-0 right-0 flex items-center pr-3 text-blue-400 hover:text-blue-600 transition">
                             <i id="eye-icon" class="fa-solid fa-eye text-xs"></i>
@@ -118,7 +120,7 @@
                     </div>
                     <div class="flex justify-end mt-1.5">
                         <span class="text-[10px] font-semibold text-blue-600">
-                            Format standar: NISN + *
+                            Default sandi: NISN + *
                         </span>
                     </div>
                 </div>
@@ -137,13 +139,13 @@
             <!-- Konten di Atas Gelombang Bawah -->
             <div class="absolute inset-x-0 bottom-5 px-7 flex items-end justify-between">
                 <div class="text-[10px] text-white/90 font-medium leading-tight">
-                    <span>Butuh reset login?</span><br>
-                    <strong class="font-bold text-white">Hubungi Proktor</strong>
+                    <span>Lupa kata sandi?</span><br>
+                    <strong class="font-bold text-white">Hubungi Wali Kelas</strong>
                 </div>
 
                 <button type="submit" form="formLoginSiswa"
-                    class="px-8 py-2.5 rounded-lg border border-white/85 bg-blue-600/40 hover:bg-white hover:text-blue-600 text-white font-bold text-xs sm:text-sm tracking-wide shadow-md transition duration-200 cursor-pointer">
-                    Login
+                    class="px-7 py-2.5 rounded-lg border-2 border-white bg-blue-600 hover:bg-white hover:text-blue-600 text-white font-bold text-xs sm:text-sm tracking-wide transition duration-200 cursor-pointer">
+                    Masuk
                 </button>
             </div>
         </div>
@@ -152,13 +154,13 @@
 
     <!-- Overlay Animasi Saat Form Login Dikirim -->
     <div id="loadingLoginOverlay"
-        class="hidden fixed inset-0 bg-blue-950/75 backdrop-blur-xs z-50 flex flex-col items-center justify-center text-white px-4 text-center">
+        class="hidden fixed inset-0 bg-blue-950/80 z-50 flex flex-col items-center justify-center text-white px-4 text-center">
         <div
-            class="w-16 h-16 rounded-2xl bg-white text-blue-600 flex items-center justify-center animate-bounce mb-4 shadow-2xl">
-            <i class="fa-solid fa-spinner fa-spin text-2xl"></i>
+            class="w-16 h-16 rounded-2xl bg-white text-blue-600 flex items-center justify-center animate-bounce mb-4 border-2 border-blue-200">
+            <i class="fa-solid fa-book-open-reader text-2xl"></i>
         </div>
-        <h3 class="text-sm font-extrabold tracking-wide uppercase">Memverifikasi Peserta...</h3>
-        <p class="text-xs text-blue-100 mt-1">Menyiapkan ruang ujian CAT Anda.</p>
+        <h3 class="text-sm font-extrabold tracking-wide uppercase">Memverifikasi Akun Siswa...</h3>
+        <p class="text-xs text-blue-100 mt-1">Menyiapkan ruang belajar dan materi kelas Anda.</p>
     </div>
 
     <script>

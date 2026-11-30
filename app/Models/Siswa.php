@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -30,7 +32,6 @@ class Siswa extends Authenticatable
         'nama_siswa',
         'password',
         'kelas_id',
-        'kelas',
         'nama_kelas',
         'ruang',
         'sesi',
@@ -63,6 +64,16 @@ class Siswa extends Authenticatable
     }
 
     /**
+     * Accessor kompatibilitas agar $siswa->name tetap mengembalikan nama_siswa
+     */
+    protected function name(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => $this->attributes['nama_siswa'] ?? $this->attributes['name'] ?? 'Siswa',
+        );
+    }
+
+    /**
      * Relasi ke model Sekolah
      */
     public function sekolah(): BelongsTo
@@ -71,7 +82,7 @@ class Siswa extends Authenticatable
     }
 
     /**
-     * Relasi ke model Kelas
+     * Relasi ke model Kelas (Foreign Key: kelas_id)
      */
     public function kelas(): BelongsTo
     {
@@ -84,5 +95,13 @@ class Siswa extends Authenticatable
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * Relasi ke riwayat nilai evaluasi / ujian siswa
+     */
+    public function nilaiUjians(): HasMany
+    {
+        return $this->hasMany(NilaiUjian::class, 'siswa_id');
     }
 }

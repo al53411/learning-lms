@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Superadmin CAT Online')</title>
+    <title>@yield('title', 'Superadmin LMS Pembelajaran')</title>
 
     <!-- CSS & Libraries -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -151,31 +151,31 @@
                     $isJadwalActive = request()->routeIs('superadmin.jadwal.*');
                 @endphp
                 <div>
-                    <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Pusat Monitoring
+                    <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Pusat Kendali LMS
                     </p>
                     <div class="space-y-1">
                         <a href="{{ route('superadmin.dashboard') }}"
                             class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('superadmin.dashboard') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                             <i
                                 class="fa-solid fa-chart-pie w-5 text-center {{ request()->routeIs('superadmin.dashboard') ? 'text-white' : 'text-blue-600' }}"></i>
-                            <span>Dashboard Utama</span>
+                            <span>Dashboard LMS</span>
                         </a>
 
                         <a href="{{ route('superadmin.ujian.index') }}"
                             class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ $isUjianLiveActive ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                             <i
                                 class="fa-solid fa-tower-broadcast w-5 text-center {{ $isUjianLiveActive ? 'text-white' : 'text-amber-600' }}"></i>
-                            <span>Ujian Live Realtime</span>
+                            <span>Evaluasi Live</span>
                         </a>
                     </div>
                 </div>
 
                 <!-- ========================================== -->
-                <!-- KELOMPOK 2: DATA INSTANSI & USER           -->
+                <!-- KELOMPOK 2: INSTANSI & PENGGUNA            -->
                 <!-- ========================================== -->
                 <div>
-                    <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Data Instansi
-                        &amp; User</p>
+                    <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Instansi
+                        &amp; Pengguna</p>
                     <div class="space-y-1">
 
                         <!-- Dropdown Kelola Sekolah -->
@@ -188,7 +188,7 @@
                                 <div class="flex items-center space-x-3">
                                     <i
                                         class="fa-solid fa-school w-5 text-center {{ $isSekolahActive ? 'text-blue-700' : 'text-blue-600' }} transition"></i>
-                                    <span>Sekolah &amp; Kelas</span>
+                                    <span>Sekolah &amp; Rombel</span>
                                 </div>
                                 <i id="arrow-sekolah"
                                     class="fa-solid fa-chevron-down text-[10px] text-slate-500 transition-transform duration-200 {{ $isSekolahActive ? 'rotate-180' : '' }}"></i>
@@ -198,16 +198,16 @@
                                 class="{{ $isSekolahActive ? '' : 'hidden' }} pl-8 pr-1 py-1.5 space-y-1 bg-slate-200/60 border border-slate-200 rounded-md mt-1">
                                 <a href="{{ route('superadmin.sekolah.index') }}"
                                     class="nav-link-loader block py-2 px-3 text-xs rounded-md transition {{ request()->routeIs('superadmin.sekolah.index') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/80 hover:text-blue-800' }}">
-                                    <i class="fa-solid fa-list-check text-[10px] mr-2"></i> Daftar Sekolah
+                                    <i class="fa-solid fa-list-check text-[10px] mr-2"></i> Unit Sekolah
                                 </a>
                                 <a href="{{ route('superadmin.kelas.index') }}"
                                     class="nav-link-loader block py-2 px-3 text-xs rounded-md transition {{ request()->routeIs('superadmin.kelas.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/80 hover:text-blue-800' }}">
-                                    <i class="fa-solid fa-layer-group text-[10px] mr-2"></i> Data Kelas
+                                    <i class="fa-solid fa-layer-group text-[10px] mr-2"></i> Master Rombel / Kelas
                                 </a>
                             </div>
                         </div>
 
-                        <!-- Dropdown Kelola Akun Proktor / Kepsek -->
+                        <!-- Dropdown Kelola Akun Kepsek / Admin -->
                         @php
                             $isKepsekActive = request()->routeIs('superadmin.kepsek.*');
                         @endphp
@@ -217,7 +217,7 @@
                                 <div class="flex items-center space-x-3">
                                     <i
                                         class="fa-solid fa-user-shield w-5 text-center {{ $isKepsekActive ? 'text-blue-700' : 'text-blue-600' }} transition"></i>
-                                    <span>Akun Proktor / Admin</span>
+                                    <span>Admin &amp; Kepsek</span>
                                 </div>
                                 <i id="arrow-proktor"
                                     class="fa-solid fa-chevron-down text-[10px] text-slate-500 transition-transform duration-200 {{ $isKepsekActive ? 'rotate-180' : '' }}"></i>
@@ -227,7 +227,7 @@
                                 class="{{ $isKepsekActive ? '' : 'hidden' }} pl-8 pr-1 py-1.5 space-y-1 bg-slate-200/60 border border-slate-200 rounded-md mt-1">
                                 <a href="{{ route('superadmin.kepsek.index') }}"
                                     class="nav-link-loader block py-2 px-3 text-xs rounded-md transition {{ request()->routeIs('superadmin.kepsek.index') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/80 hover:text-blue-800' }}">
-                                    <i class="fa-solid fa-users text-[10px] mr-2"></i> Daftar Proktor
+                                    <i class="fa-solid fa-users text-[10px] mr-2"></i> Daftar Pengelola
                                 </a>
                                 <a href="{{ route('superadmin.kepsek.create') }}"
                                     class="nav-link-loader block py-2 px-3 text-xs rounded-md transition {{ request()->routeIs('superadmin.kepsek.create') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/80 hover:text-blue-800' }}">
@@ -240,10 +240,10 @@
                 </div>
 
                 <!-- ========================================== -->
-                <!-- KELOMPOK 3: BANK SOAL & MATERI             -->
+                <!-- KELOMPOK 3: KURIKULUM & BANK SOAL          -->
                 <!-- ========================================== -->
                 <div>
-                    <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Bank Soal &amp;
+                    <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Kurikulum &amp;
                         Materi</p>
                     <div class="space-y-1">
                         <a href="{{ route('superadmin.mapel.index') }}"
@@ -256,16 +256,16 @@
                             class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('superadmin.soal.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                             <i
                                 class="fa-solid fa-file-signature w-5 text-center {{ request()->routeIs('superadmin.soal.*') ? 'text-white' : 'text-indigo-600' }}"></i>
-                            <span>Master Bank Soal</span>
+                            <span>Bank Soal &amp; Materi</span>
                         </a>
                     </div>
                 </div>
 
                 <!-- ========================================== -->
-                <!-- KELOMPOK 4: HASIL & LAPORAN                -->
+                <!-- KELOMPOK 4: ASESMEN & LAPORAN              -->
                 <!-- ========================================== -->
                 <div>
-                    <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Hasil &amp;
+                    <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Asesmen &amp;
                         Laporan</p>
                     <div class="space-y-1">
                         <a href="{{ route('superadmin.ujian.rekap') }}"
@@ -279,7 +279,7 @@
                             class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ $isJadwalActive ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                             <i
                                 class="fa-solid fa-calendar-days w-5 text-center {{ $isJadwalActive ? 'text-white' : 'text-sky-600' }}"></i>
-                            <span>Jadwal Ujian</span>
+                            <span>Jadwal Evaluasi</span>
                         </a>
 
                         <a href="{{ route('superadmin.berita-acara.index') }}"
@@ -300,7 +300,7 @@
                     <button type="submit"
                         class="w-full flex items-center justify-center space-x-2 px-3 py-2 rounded-md text-xs font-semibold text-rose-700 bg-slate-100 border border-rose-300 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition duration-150 cursor-pointer">
                         <i class="fa-solid fa-right-from-bracket"></i>
-                        <span>Keluar dari CAT Pusat</span>
+                        <span>Keluar dari LMS Pusat</span>
                     </button>
                 </form>
             </div>
@@ -324,13 +324,13 @@
                     </button>
 
                     <div class="flex items-center space-x-2 text-xs sm:text-sm text-slate-600 truncate">
-                        <span class="font-bold text-blue-600">CAT ONLINE</span>
+                        <span class="font-bold text-blue-600">LMS PEMBELAJARAN</span>
                         <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
                         <span class="font-semibold text-slate-800 truncate">
                             @hasSection('header')
                                 @yield('header')
                             @else
-                                @yield('title', 'Dashboard Monitoring')
+                                @yield('title', 'Dashboard LMS')
                             @endif
                         </span>
                     </div>
@@ -342,8 +342,8 @@
                         <span class="text-xs font-bold text-slate-800 leading-tight">
                             {{ Auth::user()->name ?? 'Super Admin' }}
                         </span>
-                        <span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Superadmin CAT
-                            Center</span>
+                        <span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Superadmin LMS
+                            Pusat</span>
                     </div>
                     <div
                         class="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0">

@@ -1,47 +1,58 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 
-// Import Controller SuperAdmin / Admin Pusat
+// ==========================================
+// IMPORT CONTROLLER SUPERADMIN / ADMIN PUSAT
+// ==========================================
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperadminDashboardController;
-use App\Http\Controllers\SuperAdmin\SekolahController as SuperadminSekolahController;
-use App\Http\Controllers\SuperAdmin\UserController;
-use App\Http\Controllers\SuperAdmin\KepsekController;
-use App\Http\Controllers\SuperAdmin\UjianController as SuperadminUjianController;
-use App\Http\Controllers\SuperAdmin\SoalController as SuperadminSoalController;
-use App\Http\Controllers\SuperAdmin\KelasController as SuperadminKelasController;
-use App\Http\Controllers\SuperAdmin\MapelController as SuperadminMapelController;
 use App\Http\Controllers\SuperAdmin\JadwalController as SuperadminJadwalController;
+use App\Http\Controllers\SuperAdmin\KelasController as SuperadminKelasController;
+use App\Http\Controllers\SuperAdmin\KepsekController;
+use App\Http\Controllers\SuperAdmin\MapelController as SuperadminMapelController;
+use App\Http\Controllers\SuperAdmin\SekolahController as SuperadminSekolahController;
+use App\Http\Controllers\SuperAdmin\SoalController as SuperadminSoalController;
+use App\Http\Controllers\SuperAdmin\UjianController as SuperadminUjianController;
+use App\Http\Controllers\SuperAdmin\UserController;
 
-// Import Controller Admin Sekolah
-use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+// ==========================================
+// IMPORT CONTROLLER ADMIN SEKOLAH
+// ==========================================
 use App\Http\Controllers\Admin\AbsensiController as AdminAbsensiController;
 use App\Http\Controllers\Admin\CetakAbsensiMapelController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\GuruController as AdminGuruController;
+use App\Http\Controllers\Admin\JurnalController as AdminJurnalController;
 use App\Http\Controllers\Admin\KelasController as AdminKelasController;
 use App\Http\Controllers\Admin\KepalaSekolahController as AdminKepalaSekolahController;
+use App\Http\Controllers\Admin\KorektorController as AdminKorektorController;
+use App\Http\Controllers\Admin\MapelController as AdminMapelController;
+use App\Http\Controllers\Admin\ProfilController as AdminProfilController;
+use App\Http\Controllers\Admin\RuangSesiController;
 use App\Http\Controllers\Admin\SekolahController as AdminSekolahController;
 use App\Http\Controllers\Admin\SiswaController as AdminSiswaController;
-use App\Http\Controllers\Admin\JurnalController as AdminJurnalController;
-use App\Http\Controllers\Admin\TahunAjaranController;
-use App\Http\Controllers\Admin\MapelController as AdminMapelController;
-use App\Http\Controllers\Admin\RuangSesiController;
-use App\Http\Controllers\Admin\TokenController;
 use App\Http\Controllers\Admin\SoalController as AdminSoalController;
+use App\Http\Controllers\Admin\TahunAjaranController;
+use App\Http\Controllers\Admin\TokenController;
 use App\Http\Controllers\Admin\UjianController;
-use App\Http\Controllers\Admin\ProfilController as AdminProfilController;
-use App\Http\Controllers\Admin\KorektorController as AdminKorektorController;
 
-// Import Controller Korektor
-use App\Http\Controllers\Korektor\DashboardController as KorektorDashboardController;
-use App\Http\Controllers\Korektor\KoreksiController;
+// ==========================================
+// IMPORT CONTROLLER GURU
+// ==========================================
+use App\Http\Controllers\Guru\DashboardController as GuruDashboardController;
+use App\Http\Controllers\Guru\GuruSiswaController;
+use App\Http\Controllers\Guru\MateriController as GuruMateriController;
+use App\Http\Controllers\Guru\LkpdController as GuruLkpdController;
 
-// Import Controller Siswa
+// ==========================================
+// IMPORT CONTROLLER SISWA
+// ==========================================
 use App\Http\Controllers\Siswa\AuthController as SiswaAuthController;
 use App\Http\Controllers\Siswa\DashboardController as SiswaDashboardController;
-use App\Http\Controllers\Siswa\UjianController as SiswaUjianController;
+use App\Http\Controllers\Siswa\MateriTugasController;
+use App\Http\Controllers\Guru\LkpdController;
 
 // Redirect Halaman Utama langsung ke Login Admin/Staff
 Route::get('/', function () {
@@ -74,67 +85,68 @@ Route::get('/dashboard', function () {
         ->where('jenis_guru', 'korektor')
         ->exists();
 
-    if ($isKorektor) {
+    if ($isKorektor && Route::has('korektor.dashboard')) {
         return redirect()->route('korektor.dashboard');
     }
 
     if ($role === 'guru') {
-        return redirect()->route('admin.dashboard');
+        return redirect()->route('guru.dashboard');
     }
 
     return redirect()->route('login')->withErrors(['login' => 'Role pengguna tidak terdaftar dengan benar.']);
 })->middleware(['auth'])->name('dashboard');
 
-
 // ==========================================
 // GROUP ROUTE KHUSUS SUPERADMIN
 // ==========================================
-Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
-    Route::get('/dashboard', [SuperadminDashboardController::class, 'index'])->name('dashboard');
+Route::middleware(['auth', 'role:superadmin'])
+    ->prefix('superadmin')
+    ->name('superadmin.')
+    ->group(function () {
+        Route::get('/dashboard', [SuperadminDashboardController::class, 'index'])->name('dashboard');
 
-    // Route Manajemen Data Kepala Sekolah
-    Route::get('/kepsek', [KepsekController::class, 'index'])->name('kepsek.index');
-    Route::get('/kepsek/create', [KepsekController::class, 'create'])->name('kepsek.create');
-    Route::post('/kepsek', [KepsekController::class, 'store'])->name('kepsek.store');
-    Route::post('/kepsek/{id}/reset-password', [KepsekController::class, 'resetPassword'])->name('kepsek.reset-password');
+        // Manajemen Data Kepala Sekolah
+        Route::get('/kepsek', [KepsekController::class, 'index'])->name('kepsek.index');
+        Route::get('/kepsek/create', [KepsekController::class, 'create'])->name('kepsek.create');
+        Route::post('/kepsek', [KepsekController::class, 'store'])->name('kepsek.store');
+        Route::post('/kepsek/{id}/reset-password', [KepsekController::class, 'resetPassword'])->name('kepsek.reset-password');
 
-    // CRUD Master Data oleh Superadmin
-    Route::resource('sekolah', SuperadminSekolahController::class);
-    Route::resource('users', UserController::class);
-    Route::resource('kelas', SuperadminKelasController::class);
-    Route::resource('mapel', SuperadminMapelController::class);
+        // CRUD Master Data
+        Route::resource('sekolah', SuperadminSekolahController::class);
+        Route::resource('users', UserController::class);
+        Route::resource('kelas', SuperadminKelasController::class);
+        Route::resource('mapel', SuperadminMapelController::class);
 
-    // Rute Kustom Soal (Wajib di atas Route::resource('soal', ...))
-    Route::get('/soal/download-template', [SuperadminSoalController::class, 'downloadTemplate'])->name('soal.download-template');
-    Route::get('/soal/import', [SuperadminSoalController::class, 'import'])->name('soal.import');
-    Route::post('/soal/import', [SuperadminSoalController::class, 'processImport'])->name('soal.process-import');
-    Route::get('/soal/paket', [SuperadminSoalController::class, 'paketIndex'])->name('soal.paket');
-    Route::get('/soal/upload-gambar', fn() => redirect()->route('superadmin.soal.index'))->name('soal.upload-gambar');
-    Route::post('/soal/upload-gambar', [SuperadminSoalController::class, 'processUploadGambar'])->name('soal.process-upload-gambar');
-    Route::resource('soal', SuperadminSoalController::class);
+        // Rute Kustom Soal (Wajib di atas Route::resource('soal', ...))
+        Route::get('/soal/download-template', [SuperadminSoalController::class, 'downloadTemplate'])->name('soal.download-template');
+        Route::get('/soal/import', [SuperadminSoalController::class, 'import'])->name('soal.import');
+        Route::post('/soal/import', [SuperadminSoalController::class, 'processImport'])->name('soal.process-import');
+        Route::get('/soal/paket', [SuperadminSoalController::class, 'paketIndex'])->name('soal.paket');
+        Route::get('/soal/upload-gambar', fn() => redirect()->route('superadmin.soal.index'))->name('soal.upload-gambar');
+        Route::post('/soal/upload-gambar', [SuperadminSoalController::class, 'processUploadGambar'])->name('soal.process-upload-gambar');
+        Route::resource('soal', SuperadminSoalController::class);
 
-    // Custom Route Ujian (Harus di atas Resource Ujian)
-    Route::get('/ujian/generate-token', [SuperadminUjianController::class, 'generateToken'])->name('ujian.generate-token');
-    Route::patch('/ujian/{ujian}/status', [SuperadminUjianController::class, 'updateStatus'])->name('ujian.update-status');
-    Route::patch('/ujian/{id}/toggle-rilis-nilai', [SuperadminUjianController::class, 'toggleRilisNilai'])->name('ujian.toggle-rilis');
-    Route::patch('/ujian/{id}/toggle-tampil-soal', [SuperadminUjianController::class, 'toggleTampilSoal'])->name('ujian.toggle-tampil-soal');
+        // Custom Route Ujian (Wajib di atas Route::resource('ujian', ...))
+        Route::get('/ujian/generate-token', [SuperadminUjianController::class, 'generateToken'])->name('ujian.generate-token');
+        Route::patch('/ujian/{ujian}/status', [SuperadminUjianController::class, 'updateStatus'])->name('ujian.update-status');
+        Route::patch('/ujian/{id}/toggle-rilis-nilai', [SuperadminUjianController::class, 'toggleRilisNilai'])->name('ujian.toggle-rilis');
+        Route::patch('/ujian/{id}/toggle-tampil-soal', [SuperadminUjianController::class, 'toggleTampilSoal'])->name('ujian.toggle-tampil-soal');
 
-    // Pengaman jika ada form PUT tanpa ID ujian
-    Route::put('/ujian', fn() => redirect()->route('superadmin.ujian.index')
-        ->with('error', 'ID sesi ujian tidak ditemukan. Pilih sesi ujian lalu klik tombol Settings untuk mengubah pengaturan.'));
+        // Pengaman jika ada form PUT tanpa ID ujian
+        Route::put('/ujian', fn() => redirect()->route('superadmin.ujian.index')
+            ->with('error', 'ID sesi ujian tidak ditemukan. Pilih sesi ujian lalu klik tombol Settings untuk mengubah pengaturan.'));
 
-    // Rute Rekap & Cetak Rekap Nilai Ujian
-    Route::get('/rekap-nilai/{id?}', [SuperadminUjianController::class, 'rekapNilai'])->name('ujian.rekap');
-    Route::get('/cetak-rekap/{id?}', [SuperadminUjianController::class, 'cetakRekap'])->name('ujian.cetak-rekap');
+        // Rekap & Cetak Rekap Nilai Ujian
+        Route::get('/rekap-nilai/{id?}', [SuperadminUjianController::class, 'rekapNilai'])->name('ujian.rekap');
+        Route::get('/cetak-rekap/{id?}', [SuperadminUjianController::class, 'cetakRekap'])->name('ujian.cetak-rekap');
 
-    // CRUD Resource Pengaturan Ujian
-    Route::resource('ujian', SuperadminUjianController::class);
+        // CRUD Resource Pengaturan Ujian
+        Route::resource('ujian', SuperadminUjianController::class);
 
-    // Jadwal Ujian & Monitoring Berita Acara Superadmin
-    Route::get('/jadwal-ujian', [SuperadminJadwalController::class, 'index'])->name('jadwal.index');
-    Route::get('/berita-acara', [SuperadminUjianController::class, 'superadminBeritaAcara'])->name('berita-acara.index');
-});
-
+        // Jadwal Ujian & Monitoring Berita Acara
+        Route::get('/jadwal-ujian', [SuperadminJadwalController::class, 'index'])->name('jadwal.index');
+        Route::get('/berita-acara', [SuperadminUjianController::class, 'superadminBeritaAcara'])->name('berita-acara.index');
+    });
 
 // ==========================================
 // GROUP ROUTE KHUSUS ADMIN SEKOLAH / KEPSEK / PROKTOR
@@ -143,7 +155,6 @@ Route::middleware(['auth', 'role:admin,admin_sekolah,kepsek,superadmin,guru,prok
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-
         // Dashboard
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
@@ -164,7 +175,7 @@ Route::middleware(['auth', 'role:admin,admin_sekolah,kepsek,superadmin,guru,prok
         Route::post('/guru/import', [AdminGuruController::class, 'import'])->name('guru.import');
         Route::post('/guru/{guru}/reset-password', [AdminGuruController::class, 'resetPassword'])->name('guru.reset-password');
 
-        // Siswa & Cetak Kartu Ujian
+        // Siswa & Cetak Kartu Ujian (Wajib di atas Route::resource('siswa', ...))
         Route::post('/siswa/import', [AdminSiswaController::class, 'import'])->name('siswa.import');
         Route::get('/siswa/cetak-kartu/{id?}', [AdminSiswaController::class, 'cetakKartu'])->name('siswa.cetak-kartu');
         Route::get('/siswa/cetak-kartu-kelas', [AdminSiswaController::class, 'cetakKartuKelas'])->name('siswa.cetak-kartu-kelas');
@@ -185,7 +196,7 @@ Route::middleware(['auth', 'role:admin,admin_sekolah,kepsek,superadmin,guru,prok
         Route::resource('mapel', AdminMapelController::class);
         Route::resource('korektor', AdminKorektorController::class);
 
-        // Route Ruang & Sesi Ujian
+        // Ruang & Sesi Ujian
         Route::get('/sesi', [RuangSesiController::class, 'index'])->name('sesi.index');
         Route::post('/ruang/store', [RuangSesiController::class, 'storeRuang'])->name('ruang.store');
         Route::delete('/ruang/{id}', [RuangSesiController::class, 'destroyRuang'])->name('ruang.destroy');
@@ -196,7 +207,7 @@ Route::middleware(['auth', 'role:admin,admin_sekolah,kepsek,superadmin,guru,prok
         // Paket Soal Admin
         Route::get('/soal/paket', [AdminSoalController::class, 'paketIndex'])->name('soal.paket');
 
-        // Rute Ujian, Monitoring Live, Hasil Ujian & Berita Acara
+        // Ujian, Monitoring Live & Hasil Ujian
         Route::get('/ujian', [UjianController::class, 'index'])->name('ujian.index');
         Route::get('/ujian/{id}/monitoring', [UjianController::class, 'monitoringPeserta'])->name('ujian.monitoring');
         Route::post('/ujian/peserta/{nilaiUjianId}/reset-login', [UjianController::class, 'resetLogin'])->name('ujian.reset-login');
@@ -207,40 +218,52 @@ Route::middleware(['auth', 'role:admin,admin_sekolah,kepsek,superadmin,guru,prok
         Route::get('/ujian/{id}/hasil', [UjianController::class, 'hasil'])->name('ujian.hasil');
         Route::get('/ujian/{id}/cetak-hasil', [UjianController::class, 'cetakHasil'])->name('ujian.cetak-hasil');
 
-        // Berita Acara Ujian CAT (Menu Sidebar & Cetak PDF)
+        // Berita Acara Ujian CAT
         Route::get('/berita-acara-ujian', [UjianController::class, 'indexBeritaAcara'])->name('ujian.berita-acara-index');
         Route::get('/ujian/{id}/berita-acara', [UjianController::class, 'cetakBeritaAcara'])->name('ujian.berita-acara');
         Route::post('/ujian/{id}/upload-berita-acara', [UjianController::class, 'uploadBeritaAcara'])->name('ujian.upload-berita-acara');
         Route::delete('/ujian/{id}/hapus-berita-acara', [UjianController::class, 'hapusBeritaAcara'])->name('ujian.hapus-berita-acara');
 
-        // Route untuk memproses ganti sandi bawaan dari popup login pertama
-        Route::post('/ganti-sandi-awal', [AdminProfilController::class, 'updateSandiAwal'])
-            ->name('ganti-sandi-awal');
+        // Ganti Sandi Bawaan Login Pertama
+        Route::post('/ganti-sandi-awal', [AdminProfilController::class, 'updateSandiAwal'])->name('ganti-sandi-awal');
     });
 
-
 // ==========================================
-// GROUP ROUTE KHUSUS KOREKTOR
+// GROUP ROUTE KHUSUS GURU
 // ==========================================
-Route::middleware(['auth', 'role:korektor,guru,superadmin'])
-    ->prefix('korektor')
-    ->name('korektor.')
+Route::middleware(['auth', 'role:guru,superadmin,admin'])
+    ->prefix('guru')
+    ->name('guru.')
     ->group(function () {
-        Route::get('/dashboard', [KorektorDashboardController::class, 'index'])->name('dashboard');
-        Route::get('/koreksi', [KoreksiController::class, 'index'])->name('koreksi.index');
-        Route::get('/koreksi/{ujian}', [KoreksiController::class, 'show'])->name('koreksi.show');
-        Route::post('/koreksi/{jawaban}', [KoreksiController::class, 'simpanSkor'])->name('koreksi.simpan');
-        Route::get('/nilai', [KoreksiController::class, 'rekapNilai'])->name('nilai.index');
-        Route::get('/nilai/{ujian}/cetak', [KoreksiController::class, 'cetakNilai'])->name('nilai.cetak');
-        Route::get('/soal', [KoreksiController::class, 'pedomanSoal'])->name('soal.index');
-    });
+        Route::get('/dashboard', [GuruDashboardController::class, 'index'])->name('dashboard');
 
+        // Data Siswa Khusus Modul Guru
+        Route::resource('siswa', GuruSiswaController::class)->only(['index', 'show']);
+
+        // Manajemen Materi Pembelajaran Guru
+        Route::get('/materi', [GuruMateriController::class, 'index'])->name('materi.index');
+        Route::post('/materi', [GuruMateriController::class, 'store'])->name('materi.store');
+        Route::put('/materi/{id}', [GuruMateriController::class, 'update'])->name('materi.update');
+        Route::delete('/materi/{id}', [GuruMateriController::class, 'destroy'])->name('materi.destroy');
+
+
+        // Manajemen LKPD Guru
+        // Manajemen Tugas & LKPD
+        Route::get('/lkpd', [LkpdController::class, 'index'])->name('lkpd.index');
+        Route::post('/lkpd', [LkpdController::class, 'store'])->name('lkpd.store');
+        Route::put('/lkpd/{id}', [LkpdController::class, 'update'])
+            ->whereNumber('id')
+            ->name('lkpd.update');
+        Route::delete('/lkpd/{id}', [LkpdController::class, 'destroy'])
+            ->whereNumber('id')
+            ->name('lkpd.destroy');
+    });
 
 // ==========================================
 // GROUP ROUTE KHUSUS SISWA
 // ==========================================
 Route::prefix('siswa')->name('siswa.')->group(function () {
-    // Bebas dari middleware guest/auth agar /siswa/login tidak pernah ter-redirect ke /login admin
+    // Bebas dari middleware guest/auth agar /siswa/login tidak ter-redirect ke /login admin
     Route::get('/login', [SiswaAuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [SiswaAuthController::class, 'login'])->name('login.post');
 
@@ -248,10 +271,34 @@ Route::prefix('siswa')->name('siswa.')->group(function () {
         Route::get('/dashboard', [SiswaDashboardController::class, 'index'])->name('dashboard');
         Route::post('/konfirmasi', [SiswaDashboardController::class, 'konfirmasiUjian'])->name('konfirmasi');
 
-        Route::post('/ujian/verifikasi', [SiswaUjianController::class, 'verifikasiToken'])->name('ujian.verifikasi');
-        Route::get('/ujian/mulai', [SiswaUjianController::class, 'mulai'])->name('ujian.mulai');
-        Route::post('/ujian/simpan-jawaban', [SiswaUjianController::class, 'simpanJawaban'])->name('ujian.simpan-jawaban');
-        Route::post('/ujian/selesai', [SiswaUjianController::class, 'selesaiUjian'])->name('ujian.selesai');
+        // Halaman Khusus Modul, Berkas Materi & Progres Selesai Belajar
+        Route::get('/modul/{id?}', [SiswaDashboardController::class, 'modul'])
+            ->whereNumber('id')
+            ->name('modul.show');
+        Route::get('/materi/{id}/file', [SiswaDashboardController::class, 'fileMateri'])
+            ->whereNumber('id')
+            ->name('materi.file');
+        Route::post('/materi/{id}/selesai', [SiswaDashboardController::class, 'selesaiModul'])
+            ->whereNumber('id')
+            ->name('materi.selesai');
+
+        // Ruang Belajar: Materi & Tugas Siswa
+        Route::get('/belajar', [MateriTugasController::class, 'index'])->name('belajar.index');
+        Route::get('/materi/{id}', [MateriTugasController::class, 'showMateri'])
+            ->whereNumber('id')
+            ->name('materi.show');
+        Route::get('/tugas/{id}', [MateriTugasController::class, 'showTugas'])
+            ->whereNumber('id')
+            ->name('tugas.show');
+        Route::post('/tugas/{id}/kumpulkan', [MateriTugasController::class, 'kumpulkanTugas'])
+            ->whereNumber('id')
+            ->name('tugas.kumpulkan');
+
+        // Di dalam Route::prefix('guru')->name('guru.')->group(function () { ... })
+        Route::get('/lkpd', [LkpdController::class, 'index'])->name('lkpd.index');
+        Route::get('/lkpd/create', [LkpdController::class, 'create'])->name('lkpd.create');
+        Route::post('/lkpd', [LkpdController::class, 'store'])->name('lkpd.store');
+        Route::delete('/lkpd/{id}', [LkpdController::class, 'destroy'])->name('lkpd.destroy');
 
         Route::post('/logout', [SiswaAuthController::class, 'logout'])->name('logout');
     });
