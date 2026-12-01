@@ -143,11 +143,9 @@
             <div class="flex-1 overflow-y-auto px-3 py-4 space-y-5 bg-slate-100">
 
                 <!-- ========================================== -->
-                <!-- KELOMPOK 1: PUSAT MONITORING               -->
+                <!-- KELOMPOK 1: PUSAT KENDALI LMS              -->
                 <!-- ========================================== -->
                 @php
-                    $isUjianLiveActive = request()->routeIs('superadmin.ujian.*') && !request()->routeIs('superadmin.ujian.rekap*', 'superadmin.ujian.cetak-rekap*');
-                    $isRekapActive = request()->routeIs('superadmin.ujian.rekap*', 'superadmin.ujian.cetak-rekap*');
                     $isJadwalActive = request()->routeIs('superadmin.jadwal.*');
                 @endphp
                 <div>
@@ -159,13 +157,6 @@
                             <i
                                 class="fa-solid fa-chart-pie w-5 text-center {{ request()->routeIs('superadmin.dashboard') ? 'text-white' : 'text-blue-600' }}"></i>
                             <span>Dashboard LMS</span>
-                        </a>
-
-                        <a href="{{ route('superadmin.ujian.index') }}"
-                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ $isUjianLiveActive ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                            <i
-                                class="fa-solid fa-tower-broadcast w-5 text-center {{ $isUjianLiveActive ? 'text-white' : 'text-amber-600' }}"></i>
-                            <span>Evaluasi Live</span>
                         </a>
                     </div>
                 </div>
@@ -262,31 +253,24 @@
                 </div>
 
                 <!-- ========================================== -->
-                <!-- KELOMPOK 4: ASESMEN & LAPORAN              -->
+                <!-- KELOMPOK 4: JADWAL & MANAJEMEN PENGGUNA    -->
                 <!-- ========================================== -->
                 <div>
-                    <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Asesmen &amp;
-                        Laporan</p>
+                    <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Jadwal &amp;
+                        Pengguna</p>
                     <div class="space-y-1">
-                        <a href="{{ route('superadmin.ujian.rekap') }}"
-                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ $isRekapActive ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                            <i
-                                class="fa-solid fa-clipboard-check w-5 text-center {{ $isRekapActive ? 'text-white' : 'text-emerald-600' }}"></i>
-                            <span>Rekap &amp; Rilis Nilai</span>
-                        </a>
-
                         <a href="{{ route('superadmin.jadwal.index') }}"
                             class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ $isJadwalActive ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                             <i
                                 class="fa-solid fa-calendar-days w-5 text-center {{ $isJadwalActive ? 'text-white' : 'text-sky-600' }}"></i>
-                            <span>Jadwal Evaluasi</span>
+                            <span>Jadwal Pembelajaran</span>
                         </a>
 
-                        <a href="{{ route('superadmin.berita-acara.index') }}"
-                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('superadmin.berita-acara.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                        <a href="{{ route('superadmin.users.index') }}"
+                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('superadmin.users.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                             <i
-                                class="fa-solid fa-file-shield w-5 text-center {{ request()->routeIs('superadmin.berita-acara.*') ? 'text-white' : 'text-blue-600' }}"></i>
-                            <span>Arsip Berita Acara</span>
+                                class="fa-solid fa-users-gear w-5 text-center {{ request()->routeIs('superadmin.users.*') ? 'text-white' : 'text-emerald-600' }}"></i>
+                            <span>Manajemen Pengguna</span>
                         </a>
                     </div>
                 </div>

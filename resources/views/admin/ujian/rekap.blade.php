@@ -1,7 +1,8 @@
-@extends('layouts.admin')
+@extends(strtolower(Auth::user()->role ?? '') === 'guru' ? 'layouts.guru' : 'layouts.admin')
 
-@section('title', 'Hasil & Rekap Nilai Ujian')
-@section('header', 'Hasil & Rekap Nilai Ujian')
+@section('title', 'Hasil & Rekap Nilai')
+@section('header', 'Hasil & Rekap Nilai')
+@section('page_title', 'Rekap Hasil Belajar')
 
 @section('content')
     <div class="w-full space-y-6">

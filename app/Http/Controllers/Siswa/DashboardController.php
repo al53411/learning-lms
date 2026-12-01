@@ -95,6 +95,31 @@ class DashboardController extends Controller
 
         $jumlahTuntas = $riwayatNilais->filter(fn($row) => (float) $row->nilai >= 75)->count();
 
+        // 5. Post-Test yang terbuka (khusus materi yang sudah diselesaikan siswa)
+        $postTestsTersedia = collect();
+        if (Schema::hasTable('post_tests')) {
+            $materiSelesaiIds = $materiTerbaru->where('is_completed', true)->pluck('id')->filter()->values();
+            if ($materiSelesaiIds->isNotEmpty()) {
+                $hasilMap = Schema::hasTable('post_test_results')
+                    ? DB::table('post_test_results')
+                    ->where('siswa_id', $siswa->id)
+                    ->get()
+                    ->keyBy('post_test_id')
+                    : collect();
+
+                $postTestsTersedia = DB::table('post_tests')
+                    ->whereIn('materi_id', $materiSelesaiIds)
+                    ->where('status', 'aktif')
+                    ->orderByDesc('id')
+                    ->get()
+                    ->map(function ($pt) use ($materiTerbaru, $hasilMap) {
+                        $pt->materi = $materiTerbaru->firstWhere('id', $pt->materi_id);
+                        $pt->hasil  = $hasilMap->get($pt->id);
+                        return $pt;
+                    });
+            }
+        }
+
         return view('siswa.dashboard', compact(
             'siswa',
             'daftarMapel',
@@ -109,6 +134,7 @@ class DashboardController extends Controller
             'riwayatNilais',
             'rataRataNilai',
             'jumlahTuntas',
+            'postTestsTersedia',
             'sekarang'
         ));
     }
@@ -166,11 +192,31 @@ class DashboardController extends Controller
             $daftarModulMapel = collect([$selectedMateri]);
         }
 
+        $postTest = null;
+        $postTestHasil = null;
+        if (Schema::hasTable('post_tests')) {
+            $postTest = DB::table('post_tests')
+                ->where('materi_id', $selectedMateri->id)
+                ->where('status', 'aktif')
+                ->orderByDesc('id')
+                ->first();
+
+            if ($postTest && Schema::hasTable('post_test_results')) {
+                $postTestHasil = DB::table('post_test_results')
+                    ->where('post_test_id', $postTest->id)
+                    ->where('siswa_id', $siswa->id)
+                    ->orderByDesc('id')
+                    ->first();
+            }
+        }
+
         return view('siswa.modul', compact(
             'siswa',
             'daftarMapel',
             'selectedMateri',
-            'daftarModulMapel'
+            'daftarModulMapel',
+            'postTest',
+            'postTestHasil'
         ));
     }
 
@@ -292,6 +338,42 @@ class DashboardController extends Controller
             return collect();
         }
 
+        $mapelIds = collect();
+
+        // 1. Cek dari tabel pivot kelas_mapel (jika ada)
+        if (Schema::hasTable('kelas_mapel')) {
+            $mapelIds = $mapelIds->merge(
+                DB::table('kelas_mapel')->where('kelas_id', $kelasId)->pluck('mapel_id')
+            );
+        }
+
+        // 2. Cek dari kolom kelas_id atau tingkat pada tabel mapels (jika ada)
+        if (Schema::hasColumn('mapels', 'kelas_id')) {
+            $mapelIds = $mapelIds->merge(
+                DB::table('mapels')->where('kelas_id', $kelasId)->pluck('id')
+            );
+        } elseif (!empty($tingkatKelas) && Schema::hasColumn('mapels', 'tingkat')) {
+            $mapelIds = $mapelIds->merge(
+                DB::table('mapels')->where('tingkat', $tingkatKelas)->pluck('id')
+            );
+        }
+
+        // 3. Cek dari Materi yang sudah dibuat guru untuk kelas ini
+        if (Schema::hasTable('materis') && Schema::hasColumn('materis', 'kelas_id') && Schema::hasColumn('materis', 'mapel_id')) {
+            $mapelIds = $mapelIds->merge(
+                DB::table('materis')->where('kelas_id', $kelasId)->pluck('mapel_id')
+            );
+        }
+
+        // 4. Cek dari Tugas / LKPD yang sudah dibuat guru untuk kelas ini
+        if (Schema::hasTable('tugas') && Schema::hasColumn('tugas', 'kelas_id') && Schema::hasColumn('tugas', 'mapel_id')) {
+            $mapelIds = $mapelIds->merge(
+                DB::table('tugas')->where('kelas_id', $kelasId)->pluck('mapel_id')
+            );
+        }
+
+        $mapelIds = $mapelIds->filter()->unique()->values();
+
         $mapelQuery = Mapel::query();
 
         if (method_exists(Mapel::class, 'guru')) {
@@ -302,22 +384,9 @@ class DashboardController extends Controller
             $mapelQuery->where('sekolah_id', $sekolahId);
         }
 
-        if (Schema::hasTable('kelas_mapel')) {
-            $mapelQuery->whereHas('kelases', function ($q) use ($kelasId) {
-                $q->where('kelas.id', $kelasId);
-            });
-        } elseif (Schema::hasColumn('mapels', 'kelas_id')) {
-            $mapelQuery->where('kelas_id', $kelasId);
-        } elseif (!empty($tingkatKelas) && Schema::hasColumn('mapels', 'tingkat')) {
-            $mapelQuery->where('tingkat', $tingkatKelas);
-        } elseif (Schema::hasTable('materis') && Schema::hasColumn('materis', 'kelas_id') && Schema::hasColumn('materis', 'mapel_id')) {
-            $mapelIds = Materi::where('kelas_id', $kelasId)
-                ->whereNotNull('mapel_id')
-                ->pluck('mapel_id')
-                ->unique();
+        // Jika belum ada tautan mapel sama sekali di kelas ini, tampilkan semua mapel sekolah agar menu tidak kosong
+        if ($mapelIds->isNotEmpty()) {
             $mapelQuery->whereIn('id', $mapelIds);
-        } else {
-            $mapelQuery->whereRaw('1 = 0');
         }
 
         return $mapelQuery->orderBy('nama_mapel')->get();
@@ -546,7 +615,7 @@ class DashboardController extends Controller
 
     private function ensureTablesReady(): void
     {
-        if (!Cache::get('lms_tables_ready_v2')) {
+        if (!Cache::get('lms_tables_ready_v3')) {
             if (!Schema::hasTable('materi_reads')) {
                 Schema::create('materi_reads', function (Blueprint $table) {
                     $table->id();
@@ -564,18 +633,37 @@ class DashboardController extends Controller
                     $table->unsignedBigInteger('tugas_id')->index();
                     $table->unsignedBigInteger('siswa_id')->index();
                     $table->longText('jawaban_teks')->nullable();
+                    $table->longText('jawaban_json')->nullable();
+                    $table->longText('upload_json')->nullable();
+                    $table->string('file_jawaban')->nullable();
                     $table->string('file_path')->nullable();
                     $table->string('tautan_tugas')->nullable();
                     $table->decimal('nilai', 5, 2)->nullable();
                     $table->text('catatan_guru')->nullable();
-                    $table->string('status', 30)->default('dikumpulkan');
+                    $table->string('status', 30)->default('terkumpul');
+                    $table->timestamp('dikumpulkan_at')->nullable();
                     $table->timestamp('submitted_at')->nullable();
                     $table->timestamps();
                     $table->unique(['tugas_id', 'siswa_id']);
                 });
+            } else {
+                Schema::table('pengumpulan_tugas', function (Blueprint $table) {
+                    if (!Schema::hasColumn('pengumpulan_tugas', 'jawaban_json')) {
+                        $table->longText('jawaban_json')->nullable()->after('jawaban_teks');
+                    }
+                    if (!Schema::hasColumn('pengumpulan_tugas', 'upload_json')) {
+                        $table->longText('upload_json')->nullable()->after('jawaban_json');
+                    }
+                    if (!Schema::hasColumn('pengumpulan_tugas', 'file_jawaban')) {
+                        $table->string('file_jawaban')->nullable()->after('upload_json');
+                    }
+                    if (!Schema::hasColumn('pengumpulan_tugas', 'dikumpulkan_at')) {
+                        $table->timestamp('dikumpulkan_at')->nullable();
+                    }
+                });
             }
 
-            Cache::put('lms_tables_ready_v2', true, now()->addHours(24));
+            Cache::put('lms_tables_ready_v3', true, now()->addHours(24));
         }
     }
 }

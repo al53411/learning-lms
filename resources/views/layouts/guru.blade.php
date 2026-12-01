@@ -197,6 +197,13 @@
                             <span>LKPD &amp; Penugasan</span>
                         </a>
 
+                        <a href="{{ Route::has('guru.posttest.index') ? route('guru.posttest.index') : url('/guru/posttest') }}"
+                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('guru.posttest.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                            <i
+                                class="fa-solid fa-circle-question w-5 text-center {{ request()->routeIs('guru.posttest.*') ? 'text-white' : 'text-purple-600' }}"></i>
+                            <span>Soal Post-Test</span>
+                        </a>
+
                         @if(Route::has('admin.soal.paket'))
                             <a href="{{ route('admin.soal.paket') }}"
                                 class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.soal.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
@@ -208,35 +215,17 @@
                     </div>
                 </div>
 
-                <!-- KELOMPOK 3: PENILAIAN & KOREKSI -->
+                <!-- KELOMPOK 3: HASIL & LAPORAN -->
                 <div>
-                    <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Penilaian &amp;
-                        Koreksi</p>
+                    <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Hasil &amp;
+                        Laporan</p>
                     <div class="space-y-1">
-                        @if(Route::has('korektor.koreksi.index'))
-                            <a href="{{ route('korektor.koreksi.index') }}"
-                                class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('korektor.koreksi.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                        @if(Route::has('admin.ujian.rekap'))
+                            <a href="{{ route('admin.ujian.rekap') }}"
+                                class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.ujian.rekap*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                                 <i
-                                    class="fa-solid fa-pen-ruler w-5 text-center {{ request()->routeIs('korektor.koreksi.*') ? 'text-white' : 'text-indigo-600' }}"></i>
-                                <span>Koreksi Jawaban Esai</span>
-                            </a>
-                        @endif
-
-                        @if(Route::has('korektor.nilai.index'))
-                            <a href="{{ route('korektor.nilai.index') }}"
-                                class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('korektor.nilai.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                                <i
-                                    class="fa-solid fa-award w-5 text-center {{ request()->routeIs('korektor.nilai.*') ? 'text-white' : 'text-sky-600' }}"></i>
-                                <span>Daftar Nilai Koreksi</span>
-                            </a>
-                        @endif
-
-                        @if(Route::has('korektor.soal.index'))
-                            <a href="{{ route('korektor.soal.index') }}"
-                                class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('korektor.soal.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                                <i
-                                    class="fa-solid fa-book-open w-5 text-center {{ request()->routeIs('korektor.soal.*') ? 'text-white' : 'text-purple-600' }}"></i>
-                                <span>Pedoman Soal</span>
+                                    class="fa-solid fa-clipboard-check w-5 text-center {{ request()->routeIs('admin.ujian.rekap*') ? 'text-white' : 'text-emerald-600' }}"></i>
+                                <span>Rekap Hasil Belajar</span>
                             </a>
                         @endif
                     </div>

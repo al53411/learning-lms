@@ -153,30 +153,30 @@
                         </a>
                     @endif
 
-                    {{-- Sesi & Jadwal Evaluasi --}}
-                    @if(Route::has('admin.sesi.index'))
-                        <a href="{{ route('admin.sesi.index') }}"
+                    {{-- Kelas & Mata Pelajaran --}}
+                    @if(Route::has('admin.kelas.index'))
+                        <a href="{{ route('admin.kelas.index') }}"
                             class="p-4 border border-slate-200 rounded-xl hover:bg-purple-50/50 hover:border-purple-200 transition group flex items-start space-x-4">
                             <div class="p-3 bg-purple-50 text-purple-600 rounded-lg group-hover:bg-purple-600 group-hover:text-white transition shrink-0">
-                                <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+                                <i class="fa-solid fa-chalkboard text-lg"></i>
                             </div>
                             <div>
-                                <h4 class="font-bold text-slate-800 text-sm group-hover:text-purple-600 transition">Ruang &amp; Sesi Evaluasi</h4>
-                                <p class="text-xs text-slate-400 mt-1 leading-relaxed">Atur pembagian ruang dan jadwal sesi evaluasi belajar.</p>
+                                <h4 class="font-bold text-slate-800 text-sm group-hover:text-purple-600 transition">Rombel &amp; Kelas</h4>
+                                <p class="text-xs text-slate-400 mt-1 leading-relaxed">Atur pembagian rombongan belajar dan wali kelas.</p>
                             </div>
                         </a>
                     @endif
 
-                    {{-- Monitoring Evaluasi Live --}}
-                    @if(Route::has('admin.ujian.index'))
-                        <a href="{{ route('admin.ujian.index') }}"
+                    {{-- Mata Pelajaran --}}
+                    @if(Route::has('admin.mapel.index'))
+                        <a href="{{ route('admin.mapel.index') }}"
                             class="p-4 border border-slate-200 rounded-xl hover:bg-emerald-50/50 hover:border-emerald-200 transition group flex items-start space-x-4">
                             <div class="p-3 bg-emerald-50 text-emerald-600 rounded-lg group-hover:bg-emerald-600 group-hover:text-white transition shrink-0">
-                                <i class="fa-solid fa-desktop text-lg"></i>
+                                <i class="fa-solid fa-book-open text-lg"></i>
                             </div>
                             <div>
-                                <h4 class="font-bold text-slate-800 text-sm group-hover:text-emerald-600 transition">Monitoring Pembelajaran</h4>
-                                <p class="text-xs text-slate-400 mt-1 leading-relaxed">Pantau aktivitas siswa saat mengerjakan kuis &amp; evaluasi.</p>
+                                <h4 class="font-bold text-slate-800 text-sm group-hover:text-emerald-600 transition">Mata Pelajaran</h4>
+                                <p class="text-xs text-slate-400 mt-1 leading-relaxed">Kelola kurikulum mata pelajaran aktif di sekolah.</p>
                             </div>
                         </a>
                     @endif

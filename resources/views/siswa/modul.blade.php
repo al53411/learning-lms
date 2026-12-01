@@ -112,6 +112,11 @@
             </div>
 
             <div class="flex items-center gap-2">
+                <button type="button" onclick="bukaPopupPanduan()"
+                    class="px-3 py-1.5 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-600 hover:text-white border border-blue-200 rounded-lg transition inline-flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-circle-question"></i>
+                    <span class="hidden sm:inline">Cara Mengerjakan</span>
+                </button>
                 <div class="hidden md:flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
                     <i class="fa-solid fa-user-graduate text-blue-600"></i>
                     <span class="font-semibold">{{ $namaSiswa }}</span>
@@ -481,11 +486,19 @@
                                 </div>
 
                                 @if ($isCompleted)
-                                    <a href="{{ route('siswa.dashboard') }}"
-                                        class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition">
-                                        <span>Selesai</span>
-                                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
-                                    </a>
+                                    @if (!empty($postTest) && Route::has('siswa.posttest.show'))
+                                        <a href="{{ route('siswa.posttest.show', $selectedMateri->id) }}"
+                                            class="px-3.5 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition">
+                                            <i class="fa-solid fa-circle-question"></i>
+                                            <span>{{ !empty($postTestHasil) ? 'Hasil Post-Test (' . number_format((float) $postTestHasil->nilai, 0) . ')' : 'Kerjakan Post-Test' }}</span>
+                                        </a>
+                                    @else
+                                        <a href="{{ route('siswa.dashboard') }}"
+                                            class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition">
+                                            <span>Selesai</span>
+                                            <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                                        </a>
+                                    @endif
                                 @else
                                     <form action="{{ route('siswa.materi.selesai', $selectedMateri->id) }}" method="POST" class="shrink-0">
                                         @csrf
@@ -708,6 +721,15 @@
             })();
         </script>
     @endif
+    @include('partials.siswa-panduan-modal', [
+        'guideKey'   => 'modul',
+        'guideTitle' => 'Cara Mengerjakan Modul Pembelajaran',
+        'guideSteps' => [
+            ['icon' => 'fa-book-open', 'title' => '1. Pelajari Semua Sub-Materi', 'desc' => 'Buka video pembelajaran, dokumen PDF, atau ringkasan materi lalu klik tombol "Tandai Sudah Dipelajari" pada setiap bagian.'],
+            ['icon' => 'fa-lock-open', 'title' => '2. Klik Konfirmasi Selesai', 'desc' => 'Setelah progres mencapai 100%, klik tombol "Konfirmasi Selesai" untuk membuka kunci modul berikutnya.'],
+            ['icon' => 'fa-circle-question', 'title' => '3. Lanjut ke Post-Test', 'desc' => 'Jika guru menyediakan Post-Test untuk modul ini, tombol "Kerjakan Post-Test" akan muncul setelah modul selesai.'],
+        ],
+    ])
 </body>
 
 </html>

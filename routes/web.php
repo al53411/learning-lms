@@ -14,7 +14,6 @@ use App\Http\Controllers\SuperAdmin\KepsekController;
 use App\Http\Controllers\SuperAdmin\MapelController as SuperadminMapelController;
 use App\Http\Controllers\SuperAdmin\SekolahController as SuperadminSekolahController;
 use App\Http\Controllers\SuperAdmin\SoalController as SuperadminSoalController;
-use App\Http\Controllers\SuperAdmin\UjianController as SuperadminUjianController;
 use App\Http\Controllers\SuperAdmin\UserController;
 
 // ==========================================
@@ -43,8 +42,9 @@ use App\Http\Controllers\Admin\UjianController;
 // ==========================================
 use App\Http\Controllers\Guru\DashboardController as GuruDashboardController;
 use App\Http\Controllers\Guru\GuruSiswaController;
-use App\Http\Controllers\Guru\MateriController as GuruMateriController;
 use App\Http\Controllers\Guru\LkpdController as GuruLkpdController;
+use App\Http\Controllers\Guru\MateriController as GuruMateriController;
+use App\Http\Controllers\Guru\PostTestController as GuruPostTestController;
 
 // ==========================================
 // IMPORT CONTROLLER SISWA
@@ -52,7 +52,8 @@ use App\Http\Controllers\Guru\LkpdController as GuruLkpdController;
 use App\Http\Controllers\Siswa\AuthController as SiswaAuthController;
 use App\Http\Controllers\Siswa\DashboardController as SiswaDashboardController;
 use App\Http\Controllers\Siswa\MateriTugasController;
-use App\Http\Controllers\Guru\LkpdController;
+use App\Http\Controllers\Siswa\PostTestController as SiswaPostTestController;
+use App\Http\Controllers\Siswa\SiswaLkpdController;
 
 // Redirect Halaman Utama langsung ke Login Admin/Staff
 Route::get('/', function () {
@@ -79,7 +80,6 @@ Route::get('/dashboard', function () {
         return redirect()->route('admin.dashboard');
     }
 
-    // Deteksi role korektor maupun guru dengan jenis_guru = 'korektor'
     $isKorektor = ($role === 'korektor')
         || \App\Models\Guru::where('user_id', $user->id)
         ->where('jenis_guru', 'korektor')
@@ -117,7 +117,7 @@ Route::middleware(['auth', 'role:superadmin'])
         Route::resource('kelas', SuperadminKelasController::class);
         Route::resource('mapel', SuperadminMapelController::class);
 
-        // Rute Kustom Soal (Wajib di atas Route::resource('soal', ...))
+        // Rute Kustom & Resource Soal
         Route::get('/soal/download-template', [SuperadminSoalController::class, 'downloadTemplate'])->name('soal.download-template');
         Route::get('/soal/import', [SuperadminSoalController::class, 'import'])->name('soal.import');
         Route::post('/soal/import', [SuperadminSoalController::class, 'processImport'])->name('soal.process-import');
@@ -126,26 +126,8 @@ Route::middleware(['auth', 'role:superadmin'])
         Route::post('/soal/upload-gambar', [SuperadminSoalController::class, 'processUploadGambar'])->name('soal.process-upload-gambar');
         Route::resource('soal', SuperadminSoalController::class);
 
-        // Custom Route Ujian (Wajib di atas Route::resource('ujian', ...))
-        Route::get('/ujian/generate-token', [SuperadminUjianController::class, 'generateToken'])->name('ujian.generate-token');
-        Route::patch('/ujian/{ujian}/status', [SuperadminUjianController::class, 'updateStatus'])->name('ujian.update-status');
-        Route::patch('/ujian/{id}/toggle-rilis-nilai', [SuperadminUjianController::class, 'toggleRilisNilai'])->name('ujian.toggle-rilis');
-        Route::patch('/ujian/{id}/toggle-tampil-soal', [SuperadminUjianController::class, 'toggleTampilSoal'])->name('ujian.toggle-tampil-soal');
-
-        // Pengaman jika ada form PUT tanpa ID ujian
-        Route::put('/ujian', fn() => redirect()->route('superadmin.ujian.index')
-            ->with('error', 'ID sesi ujian tidak ditemukan. Pilih sesi ujian lalu klik tombol Settings untuk mengubah pengaturan.'));
-
-        // Rekap & Cetak Rekap Nilai Ujian
-        Route::get('/rekap-nilai/{id?}', [SuperadminUjianController::class, 'rekapNilai'])->name('ujian.rekap');
-        Route::get('/cetak-rekap/{id?}', [SuperadminUjianController::class, 'cetakRekap'])->name('ujian.cetak-rekap');
-
-        // CRUD Resource Pengaturan Ujian
-        Route::resource('ujian', SuperadminUjianController::class);
-
-        // Jadwal Ujian & Monitoring Berita Acara
+        // Jadwal
         Route::get('/jadwal-ujian', [SuperadminJadwalController::class, 'index'])->name('jadwal.index');
-        Route::get('/berita-acara', [SuperadminUjianController::class, 'superadminBeritaAcara'])->name('berita-acara.index');
     });
 
 // ==========================================
@@ -218,7 +200,7 @@ Route::middleware(['auth', 'role:admin,admin_sekolah,kepsek,superadmin,guru,prok
         Route::get('/ujian/{id}/hasil', [UjianController::class, 'hasil'])->name('ujian.hasil');
         Route::get('/ujian/{id}/cetak-hasil', [UjianController::class, 'cetakHasil'])->name('ujian.cetak-hasil');
 
-        // Berita Acara Ujian CAT
+        // Berita Acara Ujian
         Route::get('/berita-acara-ujian', [UjianController::class, 'indexBeritaAcara'])->name('ujian.berita-acara-index');
         Route::get('/ujian/{id}/berita-acara', [UjianController::class, 'cetakBeritaAcara'])->name('ujian.berita-acara');
         Route::post('/ujian/{id}/upload-berita-acara', [UjianController::class, 'uploadBeritaAcara'])->name('ujian.upload-berita-acara');
@@ -243,20 +225,32 @@ Route::middleware(['auth', 'role:guru,superadmin,admin'])
         // Manajemen Materi Pembelajaran Guru
         Route::get('/materi', [GuruMateriController::class, 'index'])->name('materi.index');
         Route::post('/materi', [GuruMateriController::class, 'store'])->name('materi.store');
-        Route::put('/materi/{id}', [GuruMateriController::class, 'update'])->name('materi.update');
-        Route::delete('/materi/{id}', [GuruMateriController::class, 'destroy'])->name('materi.destroy');
+        Route::put('/materi/{id}', [GuruMateriController::class, 'update'])
+            ->whereNumber('id')
+            ->name('materi.update');
+        Route::delete('/materi/{id}', [GuruMateriController::class, 'destroy'])
+            ->whereNumber('id')
+            ->name('materi.destroy');
 
-
-        // Manajemen LKPD Guru
-        // Manajemen Tugas & LKPD
-        Route::get('/lkpd', [LkpdController::class, 'index'])->name('lkpd.index');
-        Route::post('/lkpd', [LkpdController::class, 'store'])->name('lkpd.store');
-        Route::put('/lkpd/{id}', [LkpdController::class, 'update'])
+        // Manajemen Tugas & LKPD Guru
+        Route::get('/lkpd', [GuruLkpdController::class, 'index'])->name('lkpd.index');
+        Route::post('/lkpd', [GuruLkpdController::class, 'store'])->name('lkpd.store');
+        Route::put('/lkpd/{id}', [GuruLkpdController::class, 'update'])
             ->whereNumber('id')
             ->name('lkpd.update');
-        Route::delete('/lkpd/{id}', [LkpdController::class, 'destroy'])
+        Route::delete('/lkpd/{id}', [GuruLkpdController::class, 'destroy'])
             ->whereNumber('id')
             ->name('lkpd.destroy');
+
+        // Manajemen Soal Post-Test Guru
+        Route::get('/posttest', [GuruPostTestController::class, 'index'])->name('posttest.index');
+        Route::post('/posttest', [GuruPostTestController::class, 'store'])->name('posttest.store');
+        Route::put('/posttest/{id}', [GuruPostTestController::class, 'update'])
+            ->whereNumber('id')
+            ->name('posttest.update');
+        Route::delete('/posttest/{id}', [GuruPostTestController::class, 'destroy'])
+            ->whereNumber('id')
+            ->name('posttest.destroy');
     });
 
 // ==========================================
@@ -294,16 +288,29 @@ Route::prefix('siswa')->name('siswa.')->group(function () {
             ->whereNumber('id')
             ->name('tugas.kumpulkan');
 
-        // Di dalam Route::prefix('guru')->name('guru.')->group(function () { ... })
-        Route::get('/lkpd', [LkpdController::class, 'index'])->name('lkpd.index');
-        Route::get('/lkpd/create', [LkpdController::class, 'create'])->name('lkpd.create');
-        Route::post('/lkpd', [LkpdController::class, 'store'])->name('lkpd.store');
-        Route::delete('/lkpd/{id}', [LkpdController::class, 'destroy'])->name('lkpd.destroy');
+        // Halaman LKPD Siswa
+        Route::get('/lkpd', [SiswaLkpdController::class, 'index'])->name('lkpd.index');
+        Route::get('/lkpd/{id}', [SiswaLkpdController::class, 'show'])
+            ->whereNumber('id')
+            ->name('lkpd.show');
+        Route::post('/lkpd/{id}/submit', [SiswaLkpdController::class, 'submit'])
+            ->whereNumber('id')
+            ->name('lkpd.submit');
+        Route::get('/lkpd/{id}/file', [SiswaLkpdController::class, 'downloadFile'])
+            ->whereNumber('id')
+            ->name('lkpd.file');
+
+        // Halaman Post-Test Siswa (terbuka setelah materi selesai)
+        Route::get('/posttest/{materiId}', [SiswaPostTestController::class, 'show'])
+            ->whereNumber('materiId')
+            ->name('posttest.show');
+        Route::post('/posttest/{materiId}/submit', [SiswaPostTestController::class, 'submit'])
+            ->whereNumber('materiId')
+            ->name('posttest.submit');
 
         Route::post('/logout', [SiswaAuthController::class, 'logout'])->name('logout');
     });
 });
-
 
 // ==========================================
 // PROFILE MANAGEMENT (USER STANDARD)

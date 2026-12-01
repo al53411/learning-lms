@@ -52,9 +52,9 @@
             <span class="text-lg font-black text-emerald-400">{{ $persenSekolahAktif ?? 0 }}%</span>
             <span class="text-[11px] text-slate-300">({{ $sekolahAktifUjian ?? 0 }}/{{ $totalSekolah ?? 0 }} Sekolah)</span>
         </div>
-        <a href="{{ route('superadmin.ujian.index') }}"
+        <a href="{{ route('superadmin.sekolah.index') }}"
             class="inline-flex items-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow-sm transition">
-            <i class="fa-solid fa-tower-broadcast"></i> Pantau Evaluasi Live
+            <i class="fa-solid fa-school"></i> Kelola Sekolah Mitra
         </a>
     </div>
 </div>
@@ -151,9 +151,9 @@
         <div class="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center"><i class="fa-solid fa-calendar-days"></i></div>
         <span class="text-xs font-bold text-gray-700">Jadwal Evaluasi</span>
     </a>
-    <a href="{{ route('superadmin.ujian.rekap') }}" class="bg-white p-4 rounded-xl border border-gray-100 shadow-xs hover:border-rose-300 hover:bg-rose-50/40 transition flex flex-col items-center text-center gap-2">
-        <div class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-chart-line"></i></div>
-        <span class="text-xs font-bold text-gray-700">Rekap Nilai LMS</span>
+    <a href="{{ route('superadmin.users.index') }}" class="bg-white p-4 rounded-xl border border-gray-100 shadow-xs hover:border-rose-300 hover:bg-rose-50/40 transition flex flex-col items-center text-center gap-2">
+        <div class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-users-gear"></i></div>
+        <span class="text-xs font-bold text-gray-700">Manajemen Akun</span>
     </a>
 </div>
 

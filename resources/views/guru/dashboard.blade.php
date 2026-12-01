@@ -32,10 +32,10 @@
                 <span class="block text-[10px] uppercase tracking-wider text-blue-200 font-semibold">Hari Ini</span>
                 <span class="text-xs font-bold text-white">{{ \Carbon\Carbon::now()->translatedFormat('l, d F Y') }}</span>
             </div>
-            @if(Route::has('admin.ujian.index'))
-                <a href="{{ route('admin.ujian.index') }}"
+            @if(Route::has('guru.materi.index'))
+                <a href="{{ route('guru.materi.index') }}"
                     class="inline-flex items-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow-sm transition">
-                    <i class="fa-solid fa-desktop"></i> Pantau Kelas &amp; Evaluasi
+                    <i class="fa-solid fa-book-medical"></i> Kelola Materi &amp; Modul
                 </a>
             @endif
         </div>
@@ -198,6 +198,45 @@
                 </div>
 
                 <div class="space-y-3">
+                    @if(Route::has('guru.materi.index'))
+                        <a href="{{ route('guru.materi.index') }}"
+                            class="p-3.5 border border-slate-200 rounded-xl hover:bg-indigo-50/60 hover:border-indigo-200 transition flex items-center gap-3 group">
+                            <div class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white flex items-center justify-center transition shrink-0">
+                                <i class="fa-solid fa-book-medical"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-800">Tambah &amp; Kelola Materi</h4>
+                                <p class="text-[11px] text-slate-400">Upload modul, video, &amp; PDF ajar</p>
+                            </div>
+                        </a>
+                    @endif
+
+                    @if(Route::has('guru.lkpd.index'))
+                        <a href="{{ route('guru.lkpd.index') }}"
+                            class="p-3.5 border border-slate-200 rounded-xl hover:bg-emerald-50/60 hover:border-emerald-200 transition flex items-center gap-3 group">
+                            <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center transition shrink-0">
+                                <i class="fa-solid fa-file-pen"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-800">LKPD &amp; Penugasan</h4>
+                                <p class="text-[11px] text-slate-400">Buat lembar kerja &amp; tugas siswa</p>
+                            </div>
+                        </a>
+                    @endif
+
+                    @if(Route::has('guru.posttest.index'))
+                        <a href="{{ route('guru.posttest.index') }}"
+                            class="p-3.5 border border-slate-200 rounded-xl hover:bg-purple-50/60 hover:border-purple-200 transition flex items-center gap-3 group">
+                            <div class="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 group-hover:bg-purple-600 group-hover:text-white flex items-center justify-center transition shrink-0">
+                                <i class="fa-solid fa-circle-question"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-800">Soal Post-Test Materi</h4>
+                                <p class="text-[11px] text-slate-400">Buat kuis evaluasi setelah materi</p>
+                            </div>
+                        </a>
+                    @endif
+
                     @if(Route::has('admin.soal.paket'))
                         <a href="{{ route('admin.soal.paket') }}"
                             class="p-3.5 border border-slate-200 rounded-xl hover:bg-amber-50/60 hover:border-amber-200 transition flex items-center gap-3 group">
@@ -205,29 +244,16 @@
                                 <i class="fa-solid fa-layer-group"></i>
                             </div>
                             <div>
-                                <h4 class="text-sm font-bold text-slate-800">Paket Soal &amp; Materi</h4>
+                                <h4 class="text-sm font-bold text-slate-800">Bank Paket Soal</h4>
                                 <p class="text-[11px] text-slate-400">Kelola bank soal pembelajaran</p>
-                            </div>
-                        </a>
-                    @endif
-
-                    @if(Route::has('admin.ujian.index'))
-                        <a href="{{ route('admin.ujian.index') }}"
-                            class="p-3.5 border border-slate-200 rounded-xl hover:bg-blue-50/60 hover:border-blue-200 transition flex items-center gap-3 group">
-                            <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center transition shrink-0">
-                                <i class="fa-solid fa-desktop"></i>
-                            </div>
-                            <div>
-                                <h4 class="text-sm font-bold text-slate-800">Monitoring Evaluasi</h4>
-                                <p class="text-[11px] text-slate-400">Pantau progres pengerjaan siswa</p>
                             </div>
                         </a>
                     @endif
 
                     @if(Route::has('admin.ujian.rekap'))
                         <a href="{{ route('admin.ujian.rekap') }}"
-                            class="p-3.5 border border-slate-200 rounded-xl hover:bg-emerald-50/60 hover:border-emerald-200 transition flex items-center gap-3 group">
-                            <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center transition shrink-0">
+                            class="p-3.5 border border-slate-200 rounded-xl hover:bg-blue-50/60 hover:border-blue-200 transition flex items-center gap-3 group">
+                            <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center transition shrink-0">
                                 <i class="fa-solid fa-clipboard-check"></i>
                             </div>
                             <div>
@@ -237,23 +263,10 @@
                         </a>
                     @endif
 
-                    @if(Route::has('korektor.koreksi.index'))
-                        <a href="{{ route('korektor.koreksi.index') }}"
-                            class="p-3.5 border border-slate-200 rounded-xl hover:bg-indigo-50/60 hover:border-indigo-200 transition flex items-center gap-3 group">
-                            <div class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white flex items-center justify-center transition shrink-0">
-                                <i class="fa-solid fa-pen-ruler"></i>
-                            </div>
-                            <div>
-                                <h4 class="text-sm font-bold text-slate-800">Koreksi Jawaban Esai</h4>
-                                <p class="text-[11px] text-slate-400">Nilai tugas uraian peserta didik</p>
-                            </div>
-                        </a>
-                    @endif
-
-                    @if(Route::has('admin.siswa.index'))
-                        <a href="{{ route('admin.siswa.index') }}"
-                            class="p-3.5 border border-slate-200 rounded-xl hover:bg-purple-50/60 hover:border-purple-200 transition flex items-center gap-3 group">
-                            <div class="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 group-hover:bg-purple-600 group-hover:text-white flex items-center justify-center transition shrink-0">
+                    @if(Route::has('guru.siswa.index'))
+                        <a href="{{ route('guru.siswa.index') }}"
+                            class="p-3.5 border border-slate-200 rounded-xl hover:bg-sky-50/60 hover:border-sky-200 transition flex items-center gap-3 group">
+                            <div class="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 group-hover:bg-sky-600 group-hover:text-white flex items-center justify-center transition shrink-0">
                                 <i class="fa-solid fa-users"></i>
                             </div>
                             <div>

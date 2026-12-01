@@ -1,4 +1,3 @@
-<footer class="py-4 mt-8 text-center text-sm text-gray-500 border-t border-gray-200">
-    <p>&copy; {{ date('Y') }} <span class="font-semibold">{{ config('app.name', 'MahesApp') }}</span>. All rights
-        reserved.</p>
+<footer class="text-center text-xs text-slate-500">
+    &copy; {{ date('Y') }} <span class="font-bold text-slate-700">Portal E-Learning</span>. All rights reserved.
 </footer>

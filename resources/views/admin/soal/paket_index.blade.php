@@ -1,17 +1,17 @@
-@extends('layouts.admin')
+@extends(strtolower(Auth::user()->role ?? '') === 'guru' ? 'layouts.guru' : 'layouts.admin')
 
 @section('title', 'Daftar Paket Soal')
 @section('header', 'Daftar Paket Soal')
+@section('page_title', 'Bank Paket Soal')
 
 @section('content')
     <div class="w-full space-y-6">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
                 <h1 class="text-xl font-bold text-slate-800">Daftar Paket Soal</h1>
-                <p class="text-xs text-slate-500 mt-1">Ringkasan paket ujian berdasarkan kode, mata pelajaran, kelas, dan
-                    tipe soal dari pusat.</p>
+                <p class="text-xs text-slate-500 mt-1">Ringkasan paket soal berdasarkan kode, mata pelajaran, dan kelas.</p>
             </div>
-            <a href="{{ route('admin.dashboard') }}"
+            <a href="{{ strtolower(Auth::user()->role ?? '') === 'guru' && Route::has('guru.dashboard') ? route('guru.dashboard') : route('admin.dashboard') }}"
                 class="px-4 py-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition inline-flex items-center gap-1.5 shadow-xs">
                 <i class="fa-solid fa-arrow-left"></i> Kembali ke Dashboard
             </a>

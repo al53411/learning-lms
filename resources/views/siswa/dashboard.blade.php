@@ -72,7 +72,13 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button type="button" onclick="bukaPopupPanduan()"
+                    class="px-3 py-2 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-600 hover:text-white border border-blue-200 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-circle-question"></i>
+                    <span class="hidden sm:inline">Cara Mengerjakan</span>
+                </button>
+
                 <div class="hidden sm:flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
                     <i class="fa-solid fa-user-graduate text-blue-600"></i>
                     <span class="font-semibold">{{ $namaSiswa }}</span>
@@ -196,7 +202,7 @@
                 </a>
 
                 <!-- Menu 2: Tugas & LKPD -->
-                <a href="{{ Route::has('siswa.belajar.index') ? route('siswa.belajar.index', ['tab' => 'tugas']) : '#' }}"
+                <a href="{{ Route::has('siswa.lkpd.index') ? route('siswa.lkpd.index') : (Route::has('siswa.belajar.index') ? route('siswa.belajar.index', ['tab' => 'tugas']) : '#') }}"
                     class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-amber-400 hover:shadow-md transition flex flex-col justify-between group">
                     <div class="flex items-start justify-between gap-3">
                         <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 group-hover:bg-amber-500 group-hover:text-white transition flex items-center justify-center text-lg shrink-0">
@@ -329,12 +335,67 @@
             @endif
         </section>
 
+        @if (($postTestsTersedia ?? collect())->isNotEmpty() && Route::has('siswa.posttest.show'))
+            <!-- POST-TEST TERBUKA (SETELAH MATERI SELESAI) -->
+            <section class="bg-white p-6 rounded-2xl border border-purple-200 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                        <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-circle-question text-purple-600"></i>
+                            <span>Post-Test Pemahaman Materi</span>
+                        </h2>
+                        <p class="text-[11px] text-slate-500 mt-0.5">
+                            Terbuka otomatis karena Anda telah menyelesaikan materi pembelajaran terkait.
+                        </p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 text-[11px] font-bold">
+                        {{ $postTestsTersedia->count() }} Post-Test
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    @foreach ($postTestsTersedia as $pt)
+                        <a href="{{ route('siswa.posttest.show', $pt->materi_id) }}"
+                            class="p-4 rounded-xl border border-slate-200 bg-purple-50/30 hover:bg-purple-50/70 hover:border-purple-400 transition flex items-center justify-between gap-3 group">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-800 group-hover:text-purple-800">
+                                    {{ $pt->judul }}
+                                </h3>
+                                <p class="text-[11px] text-slate-500 mt-0.5">
+                                    Materi: {{ $pt->materi->judul ?? 'Materi Selesai' }} • KKM: {{ $pt->kkm }}
+                                </p>
+                            </div>
+                            @if (!empty($pt->hasil))
+                                <span class="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-extrabold shrink-0">
+                                    Skor: {{ number_format((float) $pt->hasil->nilai, 0) }}
+                                </span>
+                            @else
+                                <span class="px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold shrink-0">
+                                    Kerjakan <i class="fa-solid fa-arrow-right ml-1"></i>
+                                </span>
+                            @endif
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
     </main>
 
     <!-- FOOTER -->
     <footer class="py-4 text-center text-xs text-slate-500 border-t border-slate-200 bg-white mt-auto">
         &copy; {{ date('Y') }} Portal E-Learning - {{ $namaSekolah }}. All rights reserved.
     </footer>
+
+    @include('partials.siswa-panduan-modal', [
+        'guideKey'   => 'dashboard',
+        'guideTitle' => 'Cara Menggunakan Portal Belajar Siswa',
+        'guideSteps' => [
+            ['icon' => 'fa-circle-play', 'title' => '1. Buka Modul & Materi Belajar', 'desc' => 'Pilih menu Modul & Materi Belajar atau klik salah satu Mata Pelajaran untuk mulai membaca/menonton video.'],
+            ['icon' => 'fa-circle-question', 'title' => '2. Kerjakan Post-Test Setelah Materi Selesai', 'desc' => 'Setelah materi dikonfirmasi selesai, soal Post-Test akan terbuka otomatis untuk mengukur pemahaman Anda.'],
+            ['icon' => 'fa-file-pen', 'title' => '3. Kerjakan Tugas & LKPD Kelas', 'desc' => 'Buka menu Tugas & LKPD Kelas untuk mengisi lembar kerja dan mengunggah file tugas (otomatis dikompres sistem).'],
+        ],
+    ])
 
 </body>
 

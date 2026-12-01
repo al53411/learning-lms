@@ -226,14 +226,6 @@
                                 <span>Mata Pelajaran</span>
                             </a>
                         @endif
-
-                        <!-- Kartu Akses Siswa -->
-                        <a href="{{ Route::has('admin.siswa.cetak-kartu') ? route('admin.siswa.cetak-kartu') : (Route::has('admin.siswa.cetak-kartu-kelas') ? route('admin.siswa.cetak-kartu-kelas') : '#') }}"
-                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.siswa.cetak-kartu*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                            <i
-                                class="fa-solid fa-id-card w-5 text-center {{ request()->routeIs('admin.siswa.cetak-kartu*') ? 'text-white' : 'text-blue-600' }}"></i>
-                            <span>Kartu Akses Siswa</span>
-                        </a>
                     @else
                         <!-- Data Siswa untuk Guru -->
                         <a href="{{ Route::has('admin.siswa.index') ? route('admin.siswa.index') : '#' }}"
@@ -256,23 +248,21 @@
                         <span>Bank Paket Soal</span>
                     </a>
 
-                    @if($userRole !== 'guru')
-                        <!-- Atur Ruang & Sesi Evaluasi -->
-                        <a href="{{ Route::has('admin.sesi.index') ? route('admin.sesi.index') : '#' }}"
-                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.sesi.*', 'admin.cat.sesi.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                    @if(Route::has('admin.jurnal.index'))
+                        <a href="{{ route('admin.jurnal.index') }}"
+                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.jurnal.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                             <i
-                                class="fa-solid fa-clock-rotate-left w-5 text-center {{ request()->routeIs('admin.sesi.*', 'admin.cat.sesi.*') ? 'text-white' : 'text-purple-600' }}"></i>
-                            <span>Ruang &amp; Sesi Evaluasi</span>
+                                class="fa-solid fa-book-journal-whills w-5 text-center {{ request()->routeIs('admin.jurnal.*') ? 'text-white' : 'text-indigo-600' }}"></i>
+                            <span>Jurnal Mengajar</span>
                         </a>
+                    @endif
 
-                        <!-- Token Evaluasi -->
-                        <a href="{{ Route::has('admin.token.index') ? route('admin.token.index') : '#' }}"
-                            class="nav-link-loader flex items-center justify-between px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.token.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                            <div class="flex items-center space-x-3 truncate">
-                                <i
-                                    class="fa-solid fa-key w-5 text-center {{ request()->routeIs('admin.token.*') ? 'text-white' : 'text-amber-600' }}"></i>
-                                <span class="truncate">Token Evaluasi LMS</span>
-                            </div>
+                    @if(Route::has('admin.absensi.index'))
+                        <a href="{{ route('admin.absensi.index') }}"
+                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.absensi.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                            <i
+                                class="fa-solid fa-calendar-check w-5 text-center {{ request()->routeIs('admin.absensi.*') ? 'text-white' : 'text-sky-600' }}"></i>
+                            <span>Absensi Pembelajaran</span>
                         </a>
                     @endif
 
@@ -282,46 +272,6 @@
                         <i
                             class="fa-solid fa-clipboard-check w-5 text-center {{ request()->routeIs('admin.ujian.rekap*', 'admin.ujian.hasil*') ? 'text-white' : 'text-emerald-600' }}"></i>
                         <span>Rekap &amp; Hasil Belajar</span>
-                    </a>
-                @endif
-
-                <!-- KELOMPOK MONITORING & KOREKSI -->
-                <div class="{{ !$isPetugasUjian ? 'pt-3 pb-1' : 'pb-1' }}">
-                    <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">
-                        Monitoring &amp; Koreksi
-                    </p>
-                </div>
-
-                @if(!$isPetugasUjian || $userRole === 'proktor')
-                    <!-- Tim Korektor -->
-                    <a href="{{ Route::has('admin.korektor.index') ? route('admin.korektor.index') : url('/admin/korektor') }}"
-                        class="nav-link-loader flex items-center justify-between px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.korektor.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                        <div class="flex items-center space-x-3 truncate">
-                            <i
-                                class="fa-solid fa-user-gear w-5 text-center {{ request()->routeIs('admin.korektor.*') ? 'text-white' : 'text-sky-600' }}"></i>
-                            <span class="truncate">Tim Korektor</span>
-                        </div>
-                    </a>
-                @endif
-
-                @if(!$isPetugasUjian || in_array($userRole, ['proktor', 'pengawas']))
-                    <!-- Monitoring Pembelajaran / Evaluasi -->
-                    <a href="{{ Route::has('admin.ujian.index') ? route('admin.ujian.index') : url('/admin/ujian') }}"
-                        class="nav-link-loader flex items-center justify-between px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.ujian.index', 'admin.ujian.monitoring*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                        <div class="flex items-center space-x-3 truncate">
-                            <i
-                                class="fa-solid fa-desktop w-5 text-center {{ request()->routeIs('admin.ujian.index', 'admin.ujian.monitoring*') ? 'text-white' : 'text-blue-600' }}"></i>
-                            <span class="truncate">Monitoring Evaluasi</span>
-                        </div>
-                    </a>
-
-                    <a href="{{ Route::has('admin.ujian.berita-acara-index') ? route('admin.ujian.berita-acara-index') : '#' }}"
-                        class="nav-link-loader flex items-center justify-between px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.ujian.berita-acara*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                        <div class="flex items-center space-x-3 truncate">
-                            <i
-                                class="fa-solid fa-file-signature w-5 text-center {{ request()->routeIs('admin.ujian.berita-acara*') ? 'text-white' : 'text-blue-600' }}"></i>
-                            <span class="truncate">Berita Acara Evaluasi</span>
-                        </div>
                     </a>
                 @endif
 

@@ -8,6 +8,7 @@ use App\Models\Materi;
 use App\Models\Siswa;
 use App\Models\Tugas;
 use App\Models\User;
+use App\Services\FileCompressionService;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
@@ -247,6 +248,7 @@ class MateriTugasController extends Controller
         }
 
         $filePath = $existing->file_path ?? null;
+        $compressionNote = '';
         if ($request->hasFile('file_tugas')) {
             if ($filePath && Storage::disk('public')->exists($filePath)) {
                 Storage::disk('public')->delete($filePath);
@@ -254,12 +256,10 @@ class MateriTugasController extends Controller
 
             $uploadedFile = $request->file('file_tugas');
             $folder = 'pengumpulan_tugas/kelas_' . ($siswa->kelas_id ?? 'umum');
-            $mime = (string) $uploadedFile->getMimeType();
-
-            if (str_starts_with($mime, 'image/') && function_exists('imagecreatefromstring')) {
-                $filePath = $this->simpanGambarTerkompres($uploadedFile, $folder);
-            } else {
-                $filePath = $uploadedFile->store($folder, 'public');
+            $compressedResult = app(FileCompressionService::class)->storeCompressed($uploadedFile, $folder, 'public');
+            $filePath = $compressedResult['path'];
+            if ($compressedResult['compressed']) {
+                $compressionNote = ' (File otomatis dikompres sistem)';
             }
         }
 
@@ -292,7 +292,7 @@ class MateriTugasController extends Controller
 
         return redirect()
             ->route('siswa.belajar.index', ['tugas' => $tugasId, 'tab' => 'tugas'])
-            ->with('success', 'Jawaban tugas berhasil dikirim! Modul/tugas berikutnya kini sudah terbuka.');
+            ->with('success', 'Jawaban tugas berhasil dikirim!' . $compressionNote . ' Modul/tugas berikutnya kini sudah terbuka.');
     }
 
     private function getMapelKelas(Siswa|User $siswa, mixed $kelasId, mixed $sekolahId): Collection

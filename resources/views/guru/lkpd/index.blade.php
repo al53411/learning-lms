@@ -12,9 +12,11 @@
         $existingItems = [];
 
         if ($editLkpd && !empty($editLkpd->butir_lkpd)) {
-            $decoded = json_decode($editLkpd->butir_lkpd, true);
+            $decoded = is_array($editLkpd->butir_lkpd)
+                ? $editLkpd->butir_lkpd
+                : json_decode((string) $editLkpd->butir_lkpd, true);
             if (is_array($decoded)) {
-                $existingItems = $decoded;
+                $existingItems = array_values($decoded);
             }
         }
     @endphp
@@ -284,9 +286,11 @@
                 <div class="space-y-3">
                     @forelse ($daftarLkpd as $item)
                         @php
-                            $ext         = strtolower(pathinfo((string) ($item->file_path ?? ''), PATHINFO_EXTENSION));
-                            $butirList   = json_decode($item->butir_lkpd ?? '[]', true);
-                            $jumlahButir = is_array($butirList) ? count($butirList) : 0;
+                            $ext       = strtolower(pathinfo((string) ($item->file_path ?? ''), PATHINFO_EXTENSION));
+                            $butirList = is_array($item->butir_lkpd)
+                                ? $item->butir_lkpd
+                                : (json_decode((string) ($item->butir_lkpd ?? '[]'), true) ?: []);
+                            $jumlahButir = count($butirList);
                             $isOverdue   = !empty($item->deadline) && \Carbon\Carbon::now()->gt(\Carbon\Carbon::parse($item->deadline));
                         @endphp
                         <div
@@ -385,7 +389,7 @@
 @push('scripts')
     <script>
         let lkpdItemCounter = 0;
-        const initialLkpdItems = @json(old('items', $existingItems));
+        const initialLkpdItems = @json(array_values((array) old('items', $existingItems)));
 
         function updateNomorButir() {
             const cards = document.querySelectorAll('.lkpd-butir-card');

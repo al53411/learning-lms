@@ -4,47 +4,38 @@ namespace App\Http\Controllers\Superadmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Sekolah;
-use App\Models\User; // <-- Impor model User
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class SekolahController extends Controller
 {
-    /**
-     * Tampilkan semua daftar sekolah & statistik (Dashboard Superadmin)
-     */
     public function index(Request $request)
     {
-        // 1. Hitung Statistik untuk Card Dashboard
         $totalSekolah = Sekolah::count();
-        
-        // Hitung dari tabel users berdasarkan role (menggunakan whereIn untuk mengantisipasi kapitalisasi)
+
         $totalKepsek = User::whereIn('role', ['kepsek', 'Kepsek', 'KEPSEK', 'kepala_sekolah'])->count();
         $totalGuru   = User::whereIn('role', ['guru', 'Guru', 'GURU'])->count();
         $totalTendik = User::whereIn('role', ['tendik', 'Tendik', 'TENDIK', 'teknis'])->count();
 
-        // Alternatif Fallback: Jika di database Anda data Kepsek disimpan di kolom 'nama_kepsek' tabel 'sekolahs'
         if ($totalKepsek === 0) {
             $totalKepsek = Sekolah::whereNotNull('nama_kepsek')
-                                  ->where('nama_kepsek', '!=', '')
-                                  ->count();
+                ->where('nama_kepsek', '!=', '')
+                ->count();
         }
 
-        // 2. Query Data Sekolah dengan Eager Loading Relasi 'users'
         $query = Sekolah::with('users');
 
-        // Fitur pencarian berdasarkan NPSN atau Nama Sekolah
-        if ($request->has('search') && $request->search != '') {
+        if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('nama_sekolah', 'like', "%{$search}%")
-                  ->orWhere('npsn', 'like', "%{$search}%");
+                    ->orWhere('npsn', 'like', "%{$search}%");
             });
         }
 
-        // Ambil data dengan pagination
         $sekolahs = $query->latest()->paginate(10);
 
-        // 3. Kirim semua variabel ke view (pastikan nama view & variabel pas dengan Blade)
         return view('superadmin.sekolah.index', compact(
             'sekolahs',
             'totalSekolah',
@@ -54,17 +45,11 @@ class SekolahController extends Controller
         ));
     }
 
-    /**
-     * Tampilkan form tambah sekolah
-     */
     public function create()
     {
         return view('superadmin.sekolah.create');
     }
 
-    /**
-     * Simpan data sekolah baru ke database
-     */
     public function store(Request $request)
     {
         $validatedData = $request->validate([
@@ -91,33 +76,24 @@ class SekolahController extends Controller
             'status.required'       => 'Pilih status sekolah.',
         ]);
 
-        Sekolah::create($validatedData);
+        Sekolah::create($this->filterSekolahColumns($validatedData));
 
         return redirect()->route('superadmin.sekolah.index')
-                         ->with('success', 'Data sekolah berhasil ditambahkan!'); 
+            ->with('success', 'Data sekolah berhasil ditambahkan!');
     }
 
-    /**
-     * Tampilkan detail sekolah
-     */
     public function show($id)
     {
         $sekolah = Sekolah::with('users')->findOrFail($id);
         return view('superadmin.sekolah.show', compact('sekolah'));
     }
 
-    /**
-     * Tampilkan form edit sekolah
-     */
     public function edit($id)
     {
         $sekolah = Sekolah::findOrFail($id);
         return view('superadmin.sekolah.edit', compact('sekolah'));
     }
 
-    /**
-     * Update data sekolah oleh Superadmin
-     */
     public function update(Request $request, $id)
     {
         $sekolah = Sekolah::findOrFail($id);
@@ -145,21 +121,29 @@ class SekolahController extends Controller
             'status.required'       => 'Pilih status sekolah.',
         ]);
 
-        $sekolah->update($validatedData);
+        $sekolah->update($this->filterSekolahColumns($validatedData));
 
         return redirect()->route('superadmin.sekolah.index')
-                         ->with('success', 'Data sekolah berhasil diperbarui!');
+            ->with('success', 'Data sekolah berhasil diperbarui!');
     }
 
-    /**
-     * Hapus data sekolah
-     */
     public function destroy($id)
     {
         $sekolah = Sekolah::findOrFail($id);
         $sekolah->delete();
 
         return redirect()->route('superadmin.sekolah.index')
-                         ->with('success', 'Data sekolah berhasil dihapus!');
+            ->with('success', 'Data sekolah berhasil dihapus!');
+    }
+
+    private function filterSekolahColumns(array $data): array
+    {
+        if (!Schema::hasTable('sekolahs')) {
+            return $data;
+        }
+
+        return collect($data)
+            ->filter(fn($value, $column) => Schema::hasColumn('sekolahs', $column))
+            ->all();
     }
 }
