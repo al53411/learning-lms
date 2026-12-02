@@ -589,7 +589,7 @@ class DashboardController extends Controller
 
         if ($targetVideo !== '') {
             if (preg_match('/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/i', $targetVideo, $m)) {
-                $videoEmbedUrl = 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?rel=0&modestbranding=1&playsinline=1';
+                $videoEmbedUrl = 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?rel=0&modestbranding=1&playsinline=1&enablejsapi=1';
             } elseif (preg_match('/\.(mp4|webm|ogg)(\?.*)?$/i', $targetVideo)) {
                 $videoDirectUrl = $targetVideo;
             }

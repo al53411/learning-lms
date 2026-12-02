@@ -93,6 +93,8 @@
     }
 
     $jumlahSubMateri = count($subMateriList);
+    $materiAwalKey   = $subMateriList[0]['key'] ?? null;
+    $isVideoAwal     = ($materiAwalKey === 'video');
     $daftarModul     = $daftarModulMapel ?? collect([$selectedMateri]);
 @endphp
 
@@ -125,6 +127,19 @@
             </div>
         </div>
     </header>
+
+    <!-- TOAST NOTIFIKASI PROGRES / KUNCI MATERI -->
+    <div id="toastMateriNotif"
+        class="fixed top-16 right-4 left-4 sm:left-auto sm:w-96 z-50 hidden transition-all duration-300 transform -translate-y-2 opacity-0">
+        <div id="toastMateriBox"
+            class="p-3.5 rounded-xl border shadow-lg text-xs font-semibold flex items-start gap-2.5 bg-amber-50 border-amber-300 text-amber-900">
+            <i id="toastMateriIcon" class="fa-solid fa-lock text-amber-600 text-sm mt-0.5 shrink-0"></i>
+            <span id="toastMateriText" class="flex-1 leading-relaxed">Selesaikan materi awal dulu!</span>
+            <button type="button" onclick="tutupNotifMateri()" class="text-slate-400 hover:text-slate-600 cursor-pointer shrink-0">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </div>
 
     <!-- KONTEN UTAMA 2 KOLOM (GAYA RUANG BELAJAR / PMM) -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 md:py-8">
@@ -248,7 +263,9 @@
                                     </div>
                                 </a>
                             @else
-                                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 opacity-75 cursor-not-allowed">
+                                <div role="button" tabindex="0"
+                                    onclick="tampilkanNotifMateriAwal('Selesaikan materi awal dulu sebelum melanjutkan ke modul berikutnya!')"
+                                    class="p-4 rounded-xl border border-slate-200 bg-slate-50 opacity-75 cursor-not-allowed hover:border-amber-300 transition">
                                     <div class="flex items-start gap-3">
                                         <span class="w-6 h-6 rounded-full bg-slate-300 text-slate-600 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                                             <i class="fa-solid fa-lock"></i>
@@ -348,16 +365,20 @@
                             @foreach ($subMateriList as $sIdx => $sub)
                                 @php
                                     $isFirstOpen = ($sIdx === 0);
+                                    $isAwal      = ($sIdx === 0);
+                                    $isLockedSub = (!$isCompleted && !$isAwal);
                                 @endphp
-                                <div class="rounded-xl border border-slate-200 overflow-hidden bg-white transition">
+                                <div id="card-materi-{{ $sub['key'] }}"
+                                    data-locked="{{ $isLockedSub ? 'true' : 'false' }}"
+                                    class="rounded-xl border {{ $isLockedSub ? 'border-slate-200 bg-slate-50/80 opacity-80' : 'border-slate-200 bg-white' }} overflow-hidden transition">
                                     <!-- Header Accordion Materi -->
-                                    <button type="button" onclick="toggleAccordionMateri('panel-materi-{{ $sub['key'] }}', 'chevron-{{ $sub['key'] }}')"
+                                    <button type="button" onclick="handleKlikSubMateri('{{ $sub['key'] }}', 'panel-materi-{{ $sub['key'] }}', 'chevron-{{ $sub['key'] }}')"
                                         class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition cursor-pointer">
                                         <div class="flex items-center gap-3 min-w-0">
                                             <span id="check-icon-{{ $sub['key'] }}"
                                                 class="w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 transition
-                                                {{ $isCompleted ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-white' }}">
-                                                <i class="fa-solid fa-check text-[10px]"></i>
+                                                {{ $isCompleted ? 'bg-emerald-500 text-white' : ($isLockedSub ? 'bg-slate-200 text-slate-500' : 'bg-slate-300 text-white') }}">
+                                                <i class="fa-solid {{ $isLockedSub ? 'fa-lock' : 'fa-check' }} text-[10px]"></i>
                                             </span>
                                             <div class="min-w-0">
                                                 <span class="text-xs sm:text-sm font-bold text-slate-800 block truncate">
@@ -365,12 +386,23 @@
                                                 </span>
                                                 <span class="text-[11px] text-slate-400">
                                                     {{ $sub['jenis'] }}
+                                                    @if ($isAwal && !$isCompleted)
+                                                        <span class="text-blue-600 font-semibold">• Materi Awal (Wajib)</span>
+                                                    @endif
                                                 </span>
                                             </div>
                                         </div>
 
-                                        <i id="chevron-{{ $sub['key'] }}"
-                                            class="fa-solid fa-chevron-down text-xs text-slate-500 transition-transform duration-200 {{ $isFirstOpen ? 'rotate-180' : '' }}"></i>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            @if ($isLockedSub)
+                                                <span id="badge-lock-{{ $sub['key'] }}"
+                                                    class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold">
+                                                    Terkunci
+                                                </span>
+                                            @endif
+                                            <i id="chevron-{{ $sub['key'] }}"
+                                                class="fa-solid fa-chevron-down text-xs text-slate-500 transition-transform duration-200 {{ $isFirstOpen ? 'rotate-180' : '' }} {{ $isLockedSub ? 'hidden' : '' }}"></i>
+                                        </div>
                                     </button>
 
                                     <!-- Konten Accordion Materi -->
@@ -378,6 +410,13 @@
                                         class="{{ $isFirstOpen ? '' : 'hidden' }} px-4 pb-4 pt-2 border-t border-slate-100 bg-slate-50/50 space-y-3">
 
                                         @if ($sub['key'] === 'video')
+                                            @if (!$isCompleted)
+                                                <div id="infoWajibVideo"
+                                                    class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs font-medium flex items-center gap-2">
+                                                    <i class="fa-solid fa-circle-play text-blue-600 shrink-0"></i>
+                                                    <span>Tonton video materi awal ini terlebih dahulu untuk membuka materi lainnya dan halaman selanjutnya.</span>
+                                                </div>
+                                            @endif
                                             @if ($embedUrl !== '')
                                                 <div class="flex items-center justify-between">
                                                     <span class="text-[11px] font-bold text-slate-600">
@@ -389,13 +428,13 @@
                                                     </button>
                                                 </div>
                                                 <div id="boxVideoModul" class="w-full aspect-video rounded-xl overflow-hidden bg-black border border-slate-300">
-                                                    <iframe src="{{ $embedUrl }}" title="Video Pembelajaran"
+                                                    <iframe id="ytPlayerIframe" src="{{ $embedUrl }}" title="Video Pembelajaran"
                                                         class="w-full h-full border-0"
                                                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                                                         allowfullscreen></iframe>
                                                 </div>
                                             @elseif ($videoDirect !== '')
-                                                <video controls playsinline class="w-full max-h-[460px] rounded-xl border border-slate-300 bg-black">
+                                                <video id="directVideoPlayer" controls playsinline class="w-full max-h-[460px] rounded-xl border border-slate-300 bg-black">
                                                     <source src="{{ $videoDirect }}">
                                                     Browser Anda tidak mendukung pemutar video.
                                                 </video>
@@ -449,10 +488,20 @@
 
                                         @if (!$isCompleted)
                                             <div class="flex justify-end pt-1">
-                                                <button type="button" onclick="tandaiSubMateriSelesai('{{ $sub['key'] }}', this)"
-                                                    class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1.5">
-                                                    <i class="fa-solid fa-check"></i> Tandai Bagian Ini Sudah Dibaca
-                                                </button>
+                                                @if ($sub['key'] === 'video')
+                                                    <button type="button" id="btnSelesaiSub-video" disabled
+                                                        onclick="handleKlikBtnVideo(this)"
+                                                        class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-500 border border-slate-300 text-[11px] font-bold transition cursor-not-allowed inline-flex items-center gap-1.5">
+                                                        <i class="fa-solid fa-lock"></i>
+                                                        <span id="labelBtnVideo">Tonton Video Terlebih Dahulu (0/15 dtk)</span>
+                                                    </button>
+                                                @else
+                                                    <button type="button" id="btnSelesaiSub-{{ $sub['key'] }}"
+                                                        onclick="tandaiSubMateriSelesai('{{ $sub['key'] }}', this)"
+                                                        class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1.5">
+                                                        <i class="fa-solid fa-check"></i> Tandai Bagian Ini Sudah Dibaca
+                                                    </button>
+                                                @endif
                                             </div>
                                         @endif
                                     </div>
@@ -467,7 +516,8 @@
                             Post Test &amp; Konfirmasi Pemahaman
                         </h3>
 
-                        <div id="cardPostTest" class="rounded-xl border border-slate-200 overflow-hidden bg-white">
+                        <div id="cardPostTest" onclick="handleKlikPostTestCard(event)"
+                            class="rounded-xl border border-slate-200 overflow-hidden bg-white">
                             <div class="p-4 flex items-center justify-between gap-3">
                                 <div class="flex items-center gap-3">
                                     <span id="iconPostTest"
@@ -500,7 +550,8 @@
                                         </a>
                                     @endif
                                 @else
-                                    <form action="{{ route('siswa.materi.selesai', $selectedMateri->id) }}" method="POST" class="shrink-0">
+                                    <form id="formSelesaiModul" action="{{ route('siswa.materi.selesai', $selectedMateri->id) }}" method="POST"
+                                        onsubmit="return validasiSubmitSelesaiModul(event)" class="shrink-0">
                                         @csrf
                                         <button type="submit" id="btnSelesaiPostTest" disabled
                                             class="px-3.5 py-2 rounded-lg bg-slate-200 text-slate-500 text-xs font-bold cursor-not-allowed inline-flex items-center gap-1.5 transition">
@@ -519,7 +570,7 @@
                                     <span>Modul telah selesai 100%. Anda dapat melanjutkan ke modul berikutnya atau mengerjakan tugas kelas.</span>
                                 @else
                                     <i class="fa-solid fa-lock text-slate-600"></i>
-                                    <span id="teksKunciPostTest">Pelajari materi di atas terlebih dahulu (tunggu 10 detik atau tandai semua materi selesai).</span>
+                                    <span id="teksKunciPostTest">Selesaikan materi awal terlebih dahulu, lalu pelajari dan tandai semua materi di atas selesai.</span>
                                 @endif
                             </div>
                         </div>
@@ -538,7 +589,65 @@
     <script>
         const sudahSelesaiAwal = {{ $isCompleted ? 'true' : 'false' }};
         const daftarKeyMateri  = @json(array_column($subMateriList, 'key'));
+        const materiAwalKey    = @json($materiAwalKey);
+        const isVideoAwal      = {{ $isVideoAwal ? 'true' : 'false' }};
         const materiTerbacaSet = new Set(sudahSelesaiAwal ? daftarKeyMateri : []);
+        let materiAwalSelesai  = sudahSelesaiAwal;
+        let toastTimeoutId     = null;
+
+        function tampilkanNotifMateriAwal(pesan, tipe = 'warning') {
+            const toast = document.getElementById('toastMateriNotif');
+            const box   = document.getElementById('toastMateriBox');
+            const icon  = document.getElementById('toastMateriIcon');
+            const text  = document.getElementById('toastMateriText');
+            if (!toast || !box || !icon || !text) return;
+
+            text.textContent = pesan || 'Selesaikan materi awal dulu!';
+
+            if (tipe === 'success') {
+                box.className = 'p-3.5 rounded-xl border shadow-lg text-xs font-semibold flex items-start gap-2.5 bg-emerald-50 border-emerald-300 text-emerald-900';
+                icon.className = 'fa-solid fa-circle-check text-emerald-600 text-sm mt-0.5 shrink-0';
+            } else if (tipe === 'error') {
+                box.className = 'p-3.5 rounded-xl border shadow-lg text-xs font-semibold flex items-start gap-2.5 bg-rose-50 border-rose-300 text-rose-900';
+                icon.className = 'fa-solid fa-triangle-exclamation text-rose-600 text-sm mt-0.5 shrink-0';
+            } else {
+                box.className = 'p-3.5 rounded-xl border shadow-lg text-xs font-semibold flex items-start gap-2.5 bg-amber-50 border-amber-300 text-amber-900';
+                icon.className = 'fa-solid fa-lock text-amber-600 text-sm mt-0.5 shrink-0';
+            }
+
+            toast.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                toast.classList.remove('-translate-y-2', 'opacity-0');
+                toast.classList.add('translate-y-0', 'opacity-100');
+            });
+
+            if (toastTimeoutId) clearTimeout(toastTimeoutId);
+            toastTimeoutId = setTimeout(tutupNotifMateri, 4000);
+        }
+
+        function tutupNotifMateri() {
+            const toast = document.getElementById('toastMateriNotif');
+            if (!toast) return;
+            toast.classList.add('-translate-y-2', 'opacity-0');
+            toast.classList.remove('translate-y-0', 'opacity-100');
+            setTimeout(() => toast.classList.add('hidden'), 300);
+        }
+
+        function sorotMateriAwal() {
+            if (!materiAwalKey) return;
+            const cardAwal = document.getElementById('card-materi-' + materiAwalKey);
+            const panelAwal = document.getElementById('panel-materi-' + materiAwalKey);
+            const chevronAwal = document.getElementById('chevron-' + materiAwalKey);
+            if (panelAwal && panelAwal.classList.contains('hidden')) {
+                panelAwal.classList.remove('hidden');
+                if (chevronAwal) chevronAwal.classList.add('rotate-180');
+            }
+            if (cardAwal) {
+                cardAwal.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                cardAwal.classList.add('ring-2', 'ring-amber-400');
+                setTimeout(() => cardAwal.classList.remove('ring-2', 'ring-amber-400'), 1800);
+            }
+        }
 
         function toggleDetailModul() {
             const box = document.getElementById('boxDetailModul');
@@ -556,6 +665,40 @@
             if (chevron) {
                 chevron.classList.toggle('rotate-180');
             }
+        }
+
+        function handleKlikSubMateri(key, panelId, chevronId) {
+            const card = document.getElementById('card-materi-' + key);
+            if (card && card.dataset.locked === 'true' && !materiAwalSelesai) {
+                tampilkanNotifMateriAwal('Selesaikan materi awal dulu sebelum membuka materi lainnya!', 'warning');
+                sorotMateriAwal();
+                return;
+            }
+            toggleAccordionMateri(panelId, chevronId);
+        }
+
+        function bukaKunciSubMateriLainnya() {
+            materiAwalSelesai = true;
+            daftarKeyMateri.forEach((k, idx) => {
+                if (idx === 0) return;
+                const card = document.getElementById('card-materi-' + k);
+                const checkIcon = document.getElementById('check-icon-' + k);
+                const badgeLock = document.getElementById('badge-lock-' + k);
+                const chevron = document.getElementById('chevron-' + k);
+
+                if (card) {
+                    card.dataset.locked = 'false';
+                    card.classList.remove('bg-slate-50/80', 'opacity-80');
+                    card.classList.add('bg-white');
+                }
+                if (badgeLock) badgeLock.remove();
+                if (chevron) chevron.classList.remove('hidden');
+                if (checkIcon && !materiTerbacaSet.has(k)) {
+                    checkIcon.classList.remove('bg-slate-200', 'text-slate-500');
+                    checkIcon.classList.add('bg-slate-300', 'text-white');
+                    checkIcon.innerHTML = '<i class="fa-solid fa-check text-[10px]"></i>';
+                }
+            });
         }
 
         function bukaLayarPenuh(elementId) {
@@ -603,12 +746,20 @@
         }
 
         function tandaiSubMateriSelesai(key, btnEl) {
+            if (key !== materiAwalKey && !materiAwalSelesai) {
+                tampilkanNotifMateriAwal('Selesaikan materi awal dulu!', 'warning');
+                sorotMateriAwal();
+                return;
+            }
+
+            const baruSelesaiAwal = (key === materiAwalKey && !materiAwalSelesai);
             materiTerbacaSet.add(key);
 
             const checkIcon = document.getElementById('check-icon-' + key);
             if (checkIcon) {
-                checkIcon.classList.remove('bg-slate-300');
-                checkIcon.classList.add('bg-emerald-500');
+                checkIcon.classList.remove('bg-slate-300', 'bg-slate-200', 'text-slate-500');
+                checkIcon.classList.add('bg-emerald-500', 'text-white');
+                checkIcon.innerHTML = '<i class="fa-solid fa-check text-[10px]"></i>';
             }
             if (btnEl) {
                 btnEl.disabled = true;
@@ -616,61 +767,192 @@
                 btnEl.innerHTML = '<i class="fa-solid fa-circle-check"></i> Sudah Dipelajari';
             }
 
+            if (baruSelesaiAwal) {
+                bukaKunciSubMateriLainnya();
+                const infoWajib = document.getElementById('infoWajibVideo');
+                if (infoWajib) {
+                    infoWajib.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2';
+                    infoWajib.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600 shrink-0"></i> <span>Video materi awal selesai! Materi lainnya sekarang sudah terbuka.</span>';
+                }
+                if (daftarKeyMateri.length > 1) {
+                    tampilkanNotifMateriAwal('Materi awal selesai! Materi berikutnya sekarang sudah terbuka.', 'success');
+                }
+            }
+
             const persen = Math.round((materiTerbacaSet.size / daftarKeyMateri.length) * 100);
             const bar = document.getElementById('barProgresModul');
             const persenText = document.getElementById('persenProgresModulText');
+            const badgeHeader = document.getElementById('badgeProgresHeader');
+            const labelBtnPost = document.getElementById('labelBtnPostTest');
+
             if (bar) bar.style.width = persen + '%';
             if (persenText) persenText.textContent = persen + '%';
+            if (badgeHeader && persen < 100) badgeHeader.textContent = 'Progres: ' + persen + '%';
+            if (labelBtnPost && persen < 100) labelBtnPost.textContent = `Terkunci (${persen}%)`;
 
             if (materiTerbacaSet.size >= daftarKeyMateri.length) {
                 bukaKunciPostTest();
             }
         }
 
-        // Progres otomatis berjalan 10 detik saat siswa membaca/menonton materi di halaman
-        (function () {
+        function handleKlikPostTestCard(event) {
             if (sudahSelesaiAwal) return;
-
-            const totalDetik = 10;
-            let berjalan = 0;
-
-            const timer = setInterval(() => {
-                if (materiTerbacaSet.size >= daftarKeyMateri.length) {
-                    clearInterval(timer);
-                    return;
+            const btn = document.getElementById('btnSelesaiPostTest');
+            if (btn && btn.disabled) {
+                if (!materiAwalSelesai) {
+                    tampilkanNotifMateriAwal('Selesaikan materi awal dulu sebelum melanjutkan ke halaman selanjutnya!', 'warning');
+                    sorotMateriAwal();
+                } else if (materiTerbacaSet.size < daftarKeyMateri.length) {
+                    tampilkanNotifMateriAwal('Selesaikan semua materi di atas terlebih dahulu!', 'warning');
                 }
+            }
+        }
 
-                berjalan++;
-                const persen = Math.min(100, Math.round((berjalan / totalDetik) * 100));
-                const sisa = Math.max(0, totalDetik - berjalan);
+        function validasiSubmitSelesaiModul(event) {
+            if (sudahSelesaiAwal) return true;
+            if (!materiAwalSelesai) {
+                event.preventDefault();
+                tampilkanNotifMateriAwal('Selesaikan materi awal dulu sebelum melanjutkan ke halaman selanjutnya!', 'warning');
+                sorotMateriAwal();
+                return false;
+            }
+            if (materiTerbacaSet.size < daftarKeyMateri.length) {
+                event.preventDefault();
+                tampilkanNotifMateriAwal('Selesaikan semua materi di atas terlebih dahulu!', 'warning');
+                return false;
+            }
+            return true;
+        }
 
-                const bar = document.getElementById('barProgresModul');
-                const persenText = document.getElementById('persenProgresModulText');
-                const badgeHeader = document.getElementById('badgeProgresHeader');
-                const labelBtn = document.getElementById('labelBtnPostTest');
-                const teksKunci = document.getElementById('teksKunciPostTest');
+        function handleKlikBtnVideo(btnEl) {
+            if (btnEl && btnEl.dataset.ready === 'true') {
+                tandaiSubMateriSelesai('video', btnEl);
+            } else {
+                tampilkanNotifMateriAwal('Selesaikan menonton video materi awal terlebih dahulu!', 'warning');
+            }
+        }
 
-                if (bar) bar.style.width = persen + '%';
-                if (persenText) persenText.textContent = persen + '%';
-                if (badgeHeader) badgeHeader.textContent = 'Progres: ' + persen + '%';
+        // Pelacakan tontonan video materi awal (YouTube IFrame API & Video Langsung)
+        (function () {
+            if (sudahSelesaiAwal || !isVideoAwal) return;
 
-                if (berjalan < totalDetik) {
-                    if (labelBtn) labelBtn.textContent = `Terkunci (${persen}%)`;
-                    if (teksKunci) {
-                        teksKunci.textContent = `Pelajari materi di atas terlebih dahulu (${persen}% • terbuka dalam ${sisa} detik).`;
+            const btnVideo    = document.getElementById('btnSelesaiSub-video');
+            const labelVideo  = document.getElementById('labelBtnVideo');
+            const ytIframe    = document.getElementById('ytPlayerIframe');
+            const directVideo = document.getElementById('directVideoPlayer');
+
+            const defaultTargetDetik = 15;
+            let targetDetik = defaultTargetDetik;
+            let watchedDetik = 0;
+            let playInterval = null;
+            let ytApiReady = false;
+
+            function updateVideoProgressUI() {
+                if (materiTerbacaSet.has('video')) return;
+                if (labelVideo) {
+                    labelVideo.textContent = `Menonton Video (${watchedDetik}/${targetDetik} dtk)`;
+                }
+            }
+
+            function selesaikanVideoOtomatis() {
+                if (playInterval) {
+                    clearInterval(playInterval);
+                    playInterval = null;
+                }
+                if (!materiTerbacaSet.has('video')) {
+                    tandaiSubMateriSelesai('video', btnVideo);
+                }
+            }
+
+            function mulaiHitungTontonan() {
+                if (playInterval || materiTerbacaSet.has('video')) return;
+                playInterval = setInterval(() => {
+                    watchedDetik++;
+                    updateVideoProgressUI();
+                    if (watchedDetik >= targetDetik) {
+                        selesaikanVideoOtomatis();
                     }
-                } else {
-                    clearInterval(timer);
-                    daftarKeyMateri.forEach(k => {
-                        const icon = document.getElementById('check-icon-' + k);
-                        if (icon) {
-                            icon.classList.remove('bg-slate-300');
-                            icon.classList.add('bg-emerald-500');
+                }, 1000);
+            }
+
+            function jedaHitungTontonan() {
+                if (playInterval) {
+                    clearInterval(playInterval);
+                    playInterval = null;
+                }
+            }
+
+            if (directVideo) {
+                directVideo.addEventListener('loadedmetadata', () => {
+                    if (directVideo.duration && isFinite(directVideo.duration)) {
+                        targetDetik = Math.min(defaultTargetDetik, Math.max(3, Math.floor(directVideo.duration * 0.8)));
+                        updateVideoProgressUI();
+                    }
+                });
+                directVideo.addEventListener('play', mulaiHitungTontonan);
+                directVideo.addEventListener('pause', jedaHitungTontonan);
+                directVideo.addEventListener('ended', selesaikanVideoOtomatis);
+            }
+
+            if (ytIframe) {
+                window.onYouTubeIframeAPIReady = function () {
+                    new YT.Player('ytPlayerIframe', {
+                        events: {
+                            onReady: function (event) {
+                                ytApiReady = true;
+                                const dur = event.target.getDuration ? event.target.getDuration() : 0;
+                                if (dur > 0) {
+                                    targetDetik = Math.min(defaultTargetDetik, Math.max(3, Math.floor(dur * 0.8)));
+                                    updateVideoProgressUI();
+                                }
+                            },
+                            onStateChange: function (event) {
+                                if (event.data === YT.PlayerState.PLAYING) {
+                                    const dur = event.target.getDuration ? event.target.getDuration() : 0;
+                                    if (dur > 0) {
+                                        targetDetik = Math.min(defaultTargetDetik, Math.max(3, Math.floor(dur * 0.8)));
+                                    }
+                                    mulaiHitungTontonan();
+                                } else if (event.data === YT.PlayerState.ENDED) {
+                                    selesaikanVideoOtomatis();
+                                } else {
+                                    jedaHitungTontonan();
+                                }
+                            }
                         }
                     });
-                    bukaKunciPostTest();
-                }
-            }, 1000);
+                };
+
+                const ytScript = document.createElement('script');
+                ytScript.src = 'https://www.youtube.com/iframe_api';
+                document.head.appendChild(ytScript);
+
+                // Fallback jika YouTube IFrame API diblokir jaringan/adblocker setelah 6 detik
+                setTimeout(() => {
+                    if (ytApiReady || materiTerbacaSet.has('video')) return;
+                    let sisaFallback = 15;
+                    const fbTimer = setInterval(() => {
+                        if (ytApiReady || materiTerbacaSet.has('video')) {
+                            clearInterval(fbTimer);
+                            return;
+                        }
+                        sisaFallback--;
+                        if (sisaFallback > 0) {
+                            if (labelVideo) {
+                                labelVideo.textContent = `Tonton Video Terlebih Dahulu (${sisaFallback} dtk)`;
+                            }
+                        } else {
+                            clearInterval(fbTimer);
+                            if (btnVideo) {
+                                btnVideo.disabled = false;
+                                btnVideo.dataset.ready = 'true';
+                                btnVideo.className = 'px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1.5';
+                                btnVideo.innerHTML = '<i class="fa-solid fa-check"></i> Saya Sudah Menonton Video';
+                            }
+                        }
+                    }, 1000);
+                }, 6000);
+            }
         })();
     </script>
 
