@@ -6,12 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Sekolah;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
     /**
-     * Tampilkan semua daftar pengguna (Kepala Sekolah / Proktor)
+     * Tampilkan semua daftar pengguna (Kepala Sekolah / Proktor / User)
      */
     public function index(Request $request)
     {
@@ -26,9 +27,10 @@ class UserController extends Controller
             });
         }
 
-        $users = $query->latest()->paginate(10);
+        $users = $query->latest()->paginate(10)->withQueryString();
+        $kepseks = $users;
 
-        return view('superadmin.kepsek.index', compact('users'));
+        return view('superadmin.kepsek.index', compact('users', 'kepseks'));
     }
 
     /**
@@ -71,8 +73,8 @@ class UserController extends Controller
             'email'             => $validatedData['email'],
             'nip'               => $validatedData['nip'] ?? null,
             'password'          => Hash::make($validatedData['password']),
-            'role'              => 'kepsek', // Sesuaikan jika menggunakan 'admin' atau 'kepsek'
-            'wajib_ganti_sandi' => true, // Memunculkan popup ganti sandi saat login pertama
+            'role'              => 'kepsek',
+            'wajib_ganti_sandi' => true,
         ]);
 
         return redirect()->route('superadmin.kepsek.index')
@@ -123,7 +125,6 @@ class UserController extends Controller
         $user->email      = $validatedData['email'];
         $user->nip        = $validatedData['nip'] ?? null;
 
-        // Jika Superadmin mereset/mengisi password baru, wajibkan ganti sandi lagi saat login
         if ($request->filled('password')) {
             $user->password          = Hash::make($validatedData['password']);
             $user->wajib_ganti_sandi = true;
@@ -141,9 +142,15 @@ class UserController extends Controller
     public function destroy(string $id)
     {
         $user = User::findOrFail($id);
+
+        if (Auth::id() === $user->id) {
+            return redirect()->back()
+                ->with('error', 'Anda tidak dapat menghapus akun yang sedang digunakan untuk login.');
+        }
+
         $user->delete();
 
-        return redirect()->route('superadmin.kepsek.index')
+        return redirect()->back()
             ->with('success', 'Akun berhasil dihapus!');
     }
 }

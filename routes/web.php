@@ -15,6 +15,7 @@ use App\Http\Controllers\SuperAdmin\MapelController as SuperadminMapelController
 use App\Http\Controllers\SuperAdmin\SekolahController as SuperadminSekolahController;
 use App\Http\Controllers\SuperAdmin\SoalController as SuperadminSoalController;
 use App\Http\Controllers\SuperAdmin\UserController;
+use App\Http\Controllers\SuperAdmin\SystemResetController;
 
 // ==========================================
 // IMPORT CONTROLLER ADMIN SEKOLAH
@@ -128,6 +129,10 @@ Route::middleware(['auth', 'role:superadmin'])
 
         // Jadwal
         Route::get('/jadwal-ujian', [SuperadminJadwalController::class, 'index'])->name('jadwal.index');
+
+        // System Reset
+        Route::delete('/reset-all-users-data', [SystemResetController::class, 'destroyAllData'])
+            ->name('resetAllData');
     });
 
 // ==========================================
@@ -163,6 +168,7 @@ Route::middleware(['auth', 'role:admin,admin_sekolah,kepsek,superadmin,guru,prok
         Route::get('/siswa/cetak-kartu-kelas', [AdminSiswaController::class, 'cetakKartuKelas'])->name('siswa.cetak-kartu-kelas');
         Route::get('/siswa/print-preview', [AdminSiswaController::class, 'printPreview'])->name('siswa.print-preview');
         Route::get('/siswa/print-pure', [AdminSiswaController::class, 'printPreview'])->name('siswa.print-pure');
+        Route::delete('/siswa/destroy-all', [AdminSiswaController::class, 'destroyAll'])->name('siswa.destroyAll');
 
         // Cetak Absensi Mapel (Wajib di atas Route::resource('absensi', ...))
         Route::get('/absensi/cetak-mapel', [CetakAbsensiMapelController::class, 'index'])->name('absensi.cetak-mapel');

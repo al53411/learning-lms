@@ -10,7 +10,7 @@
             <p class="text-slate-500 text-xs sm:text-sm mt-1">Kelola data peserta ujian CAT, kelas, foto kartu, dan akun
                 login siswa.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div id="siswaHeaderActions" class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="openImportSiswaModal()"
                 class="inline-flex items-center gap-2 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-md transition cursor-pointer">
                 <i class="fa-solid fa-file-excel"></i>
@@ -21,6 +21,16 @@
                 <i class="fa-solid fa-plus"></i>
                 <span>Tambah Siswa</span>
             </button>
+
+            @if ($siswas->total() > 0)
+                <button type="button" id="btnHapusSemuaSiswa"
+                    onclick="konfirmasiHapusSemuaSiswa('{{ route('admin.siswa.destroyAll') }}')"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-md transition cursor-pointer">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span
+                        id="labelHapusSemuaSiswa">{{ request('kelas_id') ? 'Hapus Semua di Kelas Ini' : 'Hapus Semua Siswa' }}</span>
+                </button>
+            @endif
         </div>
     </div>
 
@@ -47,13 +57,11 @@
                     class="flex-1 px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-md transition cursor-pointer">
                     <i class="fa-solid fa-magnifying-glass mr-1"></i> Cari
                 </button>
-                @if(request()->filled('kelas_id') || request()->filled('search'))
-                    <button type="button" onclick="resetFilterSiswa()"
-                        class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-md transition cursor-pointer"
-                        title="Reset Filter">
-                        <i class="fa-solid fa-rotate-left"></i>
-                    </button>
-                @endif
+                <button type="button" id="btnResetFilterSiswa" onclick="resetFilterSiswa()"
+                    class="{{ (request()->filled('kelas_id') || request()->filled('search')) ? '' : 'hidden' }} px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-md transition cursor-pointer"
+                    title="Reset Filter">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
             </div>
         </form>
     </div>
@@ -253,11 +261,11 @@
         async function openSiswaModal(url, title) {
             modalSiswaTitle.textContent = title;
             modalSiswaBody.innerHTML = `
-                <div class="py-12 flex flex-col items-center justify-center gap-3">
-                    <div class="color-spinner"></div>
-                    <p class="text-xs font-semibold text-slate-500">Memuat formulir...</p>
-                </div>
-            `;
+                    <div class="py-12 flex flex-col items-center justify-center gap-3">
+                        <div class="color-spinner"></div>
+                        <p class="text-xs font-semibold text-slate-500">Memuat formulir...</p>
+                    </div>
+                `;
             modalSiswa.classList.remove('hidden');
             modalSiswa.classList.add('flex');
 
@@ -274,10 +282,10 @@
                 bindSiswaFormSubmit();
             } catch (err) {
                 modalSiswaBody.innerHTML = `
-                    <div class="p-3 bg-rose-50 border border-rose-300 text-rose-700 rounded-md text-xs font-semibold">
-                        ${err.message}
-                    </div>
-                `;
+                        <div class="p-3 bg-rose-50 border border-rose-300 text-rose-700 rounded-md text-xs font-semibold">
+                            ${err.message}
+                        </div>
+                    `;
             }
         }
 
@@ -386,7 +394,7 @@
             }
         });
 
-        // Hapus siswa tanpa pindah halaman
+        // Hapus satu siswa tanpa pindah halaman
         async function hapusSiswaAjax(url, nama) {
             const confirmRes = await Swal.fire({
                 icon: 'warning',
@@ -433,9 +441,91 @@
             }
         }
 
+        // Hapus semua siswa (atau semua di kelas yang sedang dipilih) via AJAX
+        async function konfirmasiHapusSemuaSiswa(url) {
+            const kelasSelect = document.getElementById('filterKelasSiswa');
+            const kelasId = kelasSelect ? kelasSelect.value : '';
+            const namaKelas = (kelasSelect && kelasId)
+                ? kelasSelect.options[kelasSelect.selectedIndex].text.trim()
+                : '';
+
+            const judul = kelasId
+                ? `Hapus Semua Siswa Kelas ${namaKelas}?`
+                : 'Hapus Semua Data Siswa?';
+            const pesan = kelasId
+                ? `Seluruh data siswa di kelas "${namaKelas}" beserta akun login dan foto profilnya akan dihapus permanen!`
+                : 'PERINGATAN: Seluruh data siswa (beserta akun login dan foto profilnya) akan dihapus permanen dan tidak bisa dikembalikan!';
+
+            const confirmRes = await Swal.fire({
+                icon: 'warning',
+                title: judul,
+                text: pesan,
+                showCancelButton: true,
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Ya, Hapus Semua!',
+                cancelButtonText: 'Batal'
+            });
+
+            if (!confirmRes.isConfirmed) return;
+
+            if (typeof showPageLoader === 'function') showPageLoader('Menghapus semua data siswa...');
+
+            try {
+                const params = new URLSearchParams();
+                params.append('_method', 'DELETE');
+                if (kelasId) {
+                    params.append('kelas_id', kelasId);
+                }
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    },
+                    body: params.toString()
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || 'Gagal menghapus semua data siswa.');
+
+                await reloadSiswaTable();
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Terhapus!',
+                    text: data.message,
+                    timer: 2200,
+                    showConfirmButton: false
+                });
+            } catch (err) {
+                Swal.fire({ icon: 'error', title: 'Gagal', text: err.message });
+            } finally {
+                if (typeof hidePageLoader === 'function') hidePageLoader();
+            }
+        }
+
+        function updateFilterUiState() {
+            const kelasVal = document.getElementById('filterKelasSiswa')?.value || '';
+            const searchVal = document.getElementById('filterSearchSiswa')?.value.trim() || '';
+            const resetBtn = document.getElementById('btnResetFilterSiswa');
+            const labelHapus = document.getElementById('labelHapusSemuaSiswa');
+
+            if (resetBtn) {
+                resetBtn.classList.toggle('hidden', !(kelasVal || searchVal));
+            }
+            if (labelHapus) {
+                labelHapus.textContent = kelasVal ? 'Hapus Semua di Kelas Ini' : 'Hapus Semua Siswa';
+            }
+        }
+
         // Filter & Pencarian tanpa reload halaman
         document.getElementById('filterSiswaForm')?.addEventListener('submit', function (e) {
             e.preventDefault();
+            updateFilterUiState();
             const params = new URLSearchParams(new FormData(this)).toString();
             const url = this.action + (params ? '?' + params : '');
             window.history.pushState({}, '', url);
@@ -450,6 +540,7 @@
             const baseUrl = "{{ route('admin.siswa.index') }}";
             document.getElementById('filterKelasSiswa').value = '';
             document.getElementById('filterSearchSiswa').value = '';
+            updateFilterUiState();
             window.history.pushState({}, '', baseUrl);
             reloadSiswaTable(baseUrl);
         }
@@ -464,17 +555,25 @@
             }
         });
 
-        // Reload isi tabel secara diam-diam di belakang layar
+        // Reload isi tabel & tombol header secara diam-diam di belakang layar
         async function reloadSiswaTable(targetUrl = window.location.href) {
             const res = await fetch(targetUrl, {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             });
             const html = await res.text();
             const doc = new DOMParser().parseFromString(html, 'text/html');
+
             const newContainer = doc.getElementById('siswaTableContainer');
             const currentContainer = document.getElementById('siswaTableContainer');
             if (newContainer && currentContainer) {
                 currentContainer.innerHTML = newContainer.innerHTML;
+            }
+
+            const newActions = doc.getElementById('siswaHeaderActions');
+            const currentActions = document.getElementById('siswaHeaderActions');
+            if (newActions && currentActions) {
+                currentActions.innerHTML = newActions.innerHTML;
+                updateFilterUiState();
             }
         }
     </script>

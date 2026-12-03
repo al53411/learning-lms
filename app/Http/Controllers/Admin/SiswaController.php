@@ -645,4 +645,95 @@ class SiswaController extends Controller
             ->get();
         return view('admin.siswa.print-pure', compact('siswas', 'namaKelasDipilih', 'judulUjian'));
     }
+
+    public function destroyAll(Request $request)
+    {
+        /** @var \App\Models\User|null $user */
+        $user = Auth::user();
+        $sekolahId = $this->getSekolahId();
+
+        $query = Siswa::query();
+
+        // Batasi berdasarkan kelas jika yang login adalah guru, atau sekolah_id jika admin sekolah
+        if ($user && ($user->isGuru() || $user->role === 'guru' || $user->guru)) {
+            $guru = $user->guru;
+            $allKelasIds = [];
+            if ($guru) {
+                $kelasWaliIds = Kelas::where('guru_id', $guru->id)->pluck('id')->toArray();
+                $kelasPengampuIds = method_exists($guru, 'kelas')
+                    ? $guru->kelas()->pluck('kelas.id')->toArray()
+                    : [];
+                $allKelasIds = array_unique(array_merge($kelasWaliIds, $kelasPengampuIds));
+            }
+            if (!empty($allKelasIds)) {
+                $query->whereIn('kelas_id', $allKelasIds);
+            } elseif ($sekolahId && Schema::hasColumn('siswas', 'sekolah_id')) {
+                $query->where('sekolah_id', $sekolahId);
+            }
+        } elseif ($sekolahId && Schema::hasColumn('siswas', 'sekolah_id')) {
+            $query->where(function ($q) use ($sekolahId) {
+                $q->where('sekolah_id', $sekolahId)
+                    ->orWhereNull('sekolah_id');
+            });
+        }
+
+        // Opsional: jika user memilih filter kelas tertentu sebelum klik "Hapus Semua"
+        if ($request->filled('kelas_id')) {
+            $query->where('kelas_id', $request->kelas_id);
+        }
+
+        $siswas = $query->get();
+
+        if ($siswas->isEmpty()) {
+            $msg = 'Tidak ada data siswa yang dapat dihapus.';
+            return ($request->expectsJson() || $request->ajax())
+                ? response()->json(['success' => false, 'message' => $msg], 422)
+                : redirect()->route('admin.siswa.index')->with('error', $msg);
+        }
+
+        $totalDihapus = $siswas->count();
+
+        DB::transaction(function () use ($siswas) {
+            $userIds = [];
+            $nisnEmails = [];
+
+            foreach ($siswas as $siswa) {
+                if (!empty($siswa->foto) && Storage::disk('public')->exists($siswa->foto)) {
+                    Storage::disk('public')->delete($siswa->foto);
+                }
+
+                if (Schema::hasColumn('siswas', 'user_id') && !empty($siswa->user_id)) {
+                    $userIds[] = $siswa->user_id;
+                }
+                if (!empty($siswa->nisn)) {
+                    $nisnEmails[] = $siswa->nisn;
+                    $nisnEmails[] = $siswa->nisn . '@siswa.com';
+                }
+            }
+
+            if (!empty($userIds)) {
+                User::whereIn('id', array_unique($userIds))->delete();
+            }
+            if (!empty($nisnEmails)) {
+                $userQuery = User::whereIn('email', array_unique($nisnEmails));
+                if (Schema::hasColumn('users', 'role')) {
+                    $userQuery->where('role', 'siswa');
+                }
+                $userQuery->delete();
+            }
+
+            Siswa::whereIn('id', $siswas->pluck('id'))->delete();
+        });
+
+        $message = "Berhasil menghapus {$totalDihapus} data siswa beserta akun loginnya.";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+            ]);
+        }
+
+        return redirect()->route('admin.siswa.index')->with('success', $message);
+    }
 }

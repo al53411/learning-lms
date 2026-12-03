@@ -14,6 +14,7 @@
     @php
         $logoPath = public_path('logo.png');
         $logoUrl = file_exists($logoPath) ? asset('logo.png') . '?v=' . filemtime($logoPath) : asset('favicon.png');
+        $isSuperadminUser = auth()->check() && in_array(strtolower(trim(auth()->user()->role ?? '')), ['superadmin', 'super_admin'], true);
     @endphp
     <link rel="icon" type="image/png" href="{{ $logoUrl }}">
 
@@ -39,7 +40,6 @@
             border-color: #2563eb;
         }
 
-        /* Spinner Berwarna Gradasi */
         .color-spinner {
             width: 48px;
             height: 48px;
@@ -56,7 +56,6 @@
             }
         }
 
-        /* Top Progress Bar Animasi */
         .top-loader-bar {
             background: linear-gradient(90deg, #6d7a8f, #3c3c5c, #10b981, #f59e0b);
             background-size: 200% 100%;
@@ -73,7 +72,6 @@
             }
         }
 
-        /* Scrollbar Flat Soft Gray-Blue */
         ::-webkit-scrollbar {
             width: 5px;
             height: 5px;
@@ -111,11 +109,11 @@
 
     <div class="flex h-screen overflow-hidden relative">
 
-        <!-- SIDEBAR SUPERADMIN CAT / CBT (FLAT SOFT SLATE & BIRU) -->
+        <!-- SIDEBAR SUPERADMIN CAT / CBT -->
         <aside id="sidebar"
             class="fixed inset-y-0 left-0 w-64 bg-slate-100 text-slate-700 flex flex-col border-r border-slate-300 z-30 transform -translate-x-full md:translate-x-0 md:static transition-transform duration-300 ease-in-out h-full shrink-0">
 
-            <!-- Header Sidebar (Biru Cerah dengan Bayangan Bawah) -->
+            <!-- Header Sidebar -->
             <div
                 class="h-16 flex items-center justify-between bg-blue-600 px-4 border-b border-blue-700 shadow-md relative z-10 shrink-0">
                 <div class="flex items-center space-x-3 overflow-hidden">
@@ -123,7 +121,6 @@
                         <img src="{{ $logoUrl }}" alt="Logo" class="w-full h-full object-contain">
                     </div>
 
-                    <!-- Informasi Akun -->
                     <div class="flex flex-col truncate">
                         <span class="text-sm font-bold text-white tracking-wide truncate">
                             {{ Auth::user()->name ?? 'Nama Pengguna' }}
@@ -142,9 +139,7 @@
             <!-- Navigasi Menu Sidebar -->
             <div class="flex-1 overflow-y-auto px-3 py-4 space-y-5 bg-slate-100">
 
-                <!-- ========================================== -->
-                <!-- KELOMPOK 1: PUSAT KENDALI LMS              -->
-                <!-- ========================================== -->
+                <!-- KELOMPOK 1: PUSAT KENDALI LMS -->
                 @php
                     $isJadwalActive = request()->routeIs('superadmin.jadwal.*');
                 @endphp
@@ -161,15 +156,12 @@
                     </div>
                 </div>
 
-                <!-- ========================================== -->
-                <!-- KELOMPOK 2: INSTANSI & PENGGUNA            -->
-                <!-- ========================================== -->
+                <!-- KELOMPOK 2: INSTANSI & PENGGUNA -->
                 <div>
                     <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Instansi
                         &amp; Pengguna</p>
                     <div class="space-y-1">
 
-                        <!-- Dropdown Kelola Sekolah -->
                         @php
                             $isSekolahActive = request()->routeIs('superadmin.sekolah.*', 'superadmin.kelas.*');
                         @endphp
@@ -198,7 +190,6 @@
                             </div>
                         </div>
 
-                        <!-- Dropdown Kelola Akun Kepsek / Admin -->
                         @php
                             $isKepsekActive = request()->routeIs('superadmin.kepsek.*');
                         @endphp
@@ -230,9 +221,7 @@
                     </div>
                 </div>
 
-                <!-- ========================================== -->
-                <!-- KELOMPOK 3: KURIKULUM & BANK SOAL          -->
-                <!-- ========================================== -->
+                <!-- KELOMPOK 3: KURIKULUM & BANK SOAL -->
                 <div>
                     <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Kurikulum &amp;
                         Materi</p>
@@ -252,9 +241,7 @@
                     </div>
                 </div>
 
-                <!-- ========================================== -->
-                <!-- KELOMPOK 4: JADWAL & MANAJEMEN PENGGUNA    -->
-                <!-- ========================================== -->
+                <!-- KELOMPOK 4: JADWAL & MANAJEMEN PENGGUNA -->
                 <div>
                     <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Jadwal &amp;
                         Pengguna</p>
@@ -272,12 +259,20 @@
                                 class="fa-solid fa-users-gear w-5 text-center {{ request()->routeIs('superadmin.users.*') ? 'text-white' : 'text-emerald-600' }}"></i>
                             <span>Manajemen Pengguna</span>
                         </a>
+
+                        @if ($isSuperadminUser && Route::has('superadmin.resetAllData'))
+                            <button type="button" onclick="openModalResetSemuaData()"
+                                class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm text-rose-700 hover:bg-rose-100/80 hover:text-rose-800 font-medium transition cursor-pointer">
+                                <i class="fa-solid fa-trash-can w-5 text-center text-rose-600"></i>
+                                <span>Reset Data Pengguna</span>
+                            </button>
+                        @endif
                     </div>
                 </div>
 
             </div>
 
-            <!-- Footer Sidebar (Tombol Logout) -->
+            <!-- Footer Sidebar -->
             <div class="p-3 border-t border-slate-300 bg-slate-200/70 shrink-0">
                 <form method="POST" action="{{ route('logout') }}" onsubmit="showPageLoader('Keluar dari sistem...')">
                     @csrf
@@ -291,14 +286,14 @@
 
         </aside>
 
-        <!-- Sidebar Overlay (Mobile - Flat) -->
+        <!-- Sidebar Overlay (Mobile) -->
         <div id="sidebar-overlay" onclick="toggleSidebar()"
             class="fixed inset-0 bg-slate-900/40 z-20 hidden md:hidden transition-opacity"></div>
 
         <!-- MAIN CONTENT AREA -->
         <div class="flex-1 flex flex-col overflow-hidden min-w-0">
 
-            <!-- Top Header / Navbar (Flat Soft Slate & Biru) -->
+            <!-- Top Header / Navbar -->
             <header
                 class="h-16 bg-slate-100 border-b border-slate-300 flex items-center justify-between px-4 sm:px-6 z-10 shrink-0">
                 <div class="flex items-center space-x-3">
@@ -344,6 +339,80 @@
 
     </div>
 
+    <!-- MODAL KONFIRMASI KETAT RESET DATA PENGGUNA (DARI SIDEBAR) -->
+    @if ($isSuperadminUser && Route::has('superadmin.resetAllData'))
+        @php
+            $daftarSekolahReset = \App\Models\Sekolah::orderBy('nama_sekolah', 'asc')->get(['id', 'nama_sekolah', 'npsn']);
+        @endphp
+        <div id="modalResetSemuaData"
+            class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
+            <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+                <div class="px-5 py-4 bg-rose-600 text-white flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <i class="fa-solid fa-skull-crossbones text-base"></i>
+                        <h3 class="text-sm font-extrabold uppercase tracking-wide">Reset Seluruh Data Pengguna</h3>
+                    </div>
+                    <button type="button" onclick="closeModalResetSemuaData()"
+                        class="text-white/80 hover:text-white cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <form id="formResetSemuaData" action="{{ route('superadmin.resetAllData') }}" method="POST"
+                    onsubmit="showPageLoader('Menghapus seluruh data pengguna...')" class="p-5 space-y-4">
+                    @csrf
+                    @method('DELETE')
+
+                    <div
+                        class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1.5 leading-relaxed">
+                        <p class="font-bold">Tindakan ini bersifat permanen dan tidak dapat dibatalkan!</p>
+                        <ul class="list-disc pl-4 space-y-0.5 text-[11px]">
+                            <li>Seluruh data <strong>Siswa</strong> beserta foto profilnya akan dihapus.</li>
+                            <li>Seluruh data <strong>Guru</strong> beserta foto/TTD akan dihapus.</li>
+                            <li>Seluruh akun <strong>User (Admin, Kepala Sekolah, Guru, Siswa)</strong> akan dihapus.</li>
+                            <li>Hanya akun dengan role <strong>Superadmin</strong> yang dipertahankan.</li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <label for="resetSekolahId" class="block text-xs font-bold text-slate-700 mb-1.5">
+                            Cakupan Penghapusan
+                        </label>
+                        <select id="resetSekolahId" name="sekolah_id"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20">
+                            <option value="">-- Semua Unit Sekolah (Kecuali Superadmin) --</option>
+                            @foreach($daftarSekolahReset as $skl)
+                                <option value="{{ $skl->id }}">{{ $skl->nama_sekolah }} (NPSN: {{ $skl->npsn ?? '-' }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="inputKonfirmasiReset" class="block text-xs font-bold text-slate-700 mb-1.5">
+                            Ketik <span class="font-mono text-rose-600 select-all">HAPUS SEMUA DATA</span> untuk
+                            melanjutkan:
+                        </label>
+                        <input type="text" id="inputKonfirmasiReset" name="konfirmasi" required autocomplete="off"
+                            placeholder="HAPUS SEMUA DATA"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20">
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                        <button type="button" onclick="closeModalResetSemuaData()"
+                            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit" id="btnSubmitResetSemuaData"
+                            class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Eksekusi Hapus Semua</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
     <!-- SCRIPT INTERAKTIF, LOADER & SWAL NOTIFICATION -->
     <script>
         const sidebar = document.getElementById('sidebar');
@@ -351,6 +420,41 @@
         const globalLoader = document.getElementById('globalPageLoader');
         const globalLoaderText = document.getElementById('globalLoaderText');
         const topProgressBar = document.getElementById('topProgressBar');
+        const modalResetSemuaData = document.getElementById('modalResetSemuaData');
+
+        function openModalResetSemuaData() {
+            if (!modalResetSemuaData) return;
+            if (window.innerWidth < 768 && sidebar && !sidebar.classList.contains('-translate-x-full')) {
+                toggleSidebar();
+            }
+            modalResetSemuaData.classList.remove('hidden');
+            modalResetSemuaData.classList.add('flex');
+            setTimeout(() => document.getElementById('inputKonfirmasiReset')?.focus(), 50);
+        }
+
+        function closeModalResetSemuaData() {
+            if (!modalResetSemuaData) return;
+            modalResetSemuaData.classList.add('hidden');
+            modalResetSemuaData.classList.remove('flex');
+        }
+
+        modalResetSemuaData?.addEventListener('click', function (e) {
+            if (e.target === modalResetSemuaData) closeModalResetSemuaData();
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && modalResetSemuaData && !modalResetSemuaData.classList.contains('hidden')) {
+                closeModalResetSemuaData();
+            }
+        });
+
+        document.getElementById('formResetSemuaData')?.addEventListener('submit', function () {
+            const btn = document.getElementById('btnSubmitResetSemuaData');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Menghapus Data...</span>';
+            }
+        });
 
         function showPageLoader(text = 'Memuat halaman...') {
             if (globalLoaderText) globalLoaderText.textContent = text;
@@ -369,7 +473,6 @@
             }
         }
 
-        // Aktifkan spinner saat berpindah menu sidebar
         document.querySelectorAll('.nav-link-loader').forEach(link => {
             link.addEventListener('click', function () {
                 const href = this.getAttribute('href');
@@ -378,7 +481,6 @@
             });
         });
 
-        // Aktifkan spinner saat form disubmit
         document.querySelectorAll('main form').forEach(form => {
             form.addEventListener('submit', function () {
                 if (this.dataset.noLoader === 'true') return;
@@ -386,7 +488,6 @@
             });
         });
 
-        // Sembunyikan spinner saat navigasi Back browser
         window.addEventListener('pageshow', () => hidePageLoader());
 
         function toggleSidebar() {
@@ -421,7 +522,6 @@
             }
         });
 
-        // Alert Flash Notification via SweetAlert2
         @if(session('success'))
             Swal.fire({
                 icon: 'success',
@@ -438,6 +538,15 @@
                 icon: 'error',
                 title: 'Terjadi Kesalahan',
                 text: @json(session('error')),
+                customClass: { popup: 'rounded-md' }
+            });
+        @endif
+
+        @if($errors->any())
+            Swal.fire({
+                icon: 'warning',
+                title: 'Konfirmasi Tidak Sesuai',
+                text: @json($errors->first()),
                 customClass: { popup: 'rounded-md' }
             });
         @endif
