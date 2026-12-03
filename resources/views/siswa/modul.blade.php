@@ -414,10 +414,15 @@
                                                 <div id="infoWajibVideo"
                                                     class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs font-medium flex items-center gap-2">
                                                     <i class="fa-solid fa-circle-play text-blue-600 shrink-0"></i>
-                                                    <span>Tonton video materi awal ini terlebih dahulu untuk membuka materi lainnya dan halaman selanjutnya.</span>
+                                                    <span>Tonton video materi awal ini <strong>sampai selesai</strong> (tidak dapat di-skip) untuk membuka materi lainnya dan halaman selanjutnya.</span>
                                                 </div>
                                             @endif
                                             @if ($embedUrl !== '')
+                                                @php
+                                                    $ytSrc = (!$isCompleted && !str_contains($embedUrl, 'disablekb='))
+                                                        ? $embedUrl . (str_contains($embedUrl, '?') ? '&' : '?') . 'disablekb=1'
+                                                        : $embedUrl;
+                                                @endphp
                                                 <div class="flex items-center justify-between">
                                                     <span class="text-[11px] font-bold text-slate-600">
                                                         <i class="fa-brands fa-youtube text-rose-600 mr-1"></i> Pemutar Video Dalam Halaman
@@ -428,13 +433,15 @@
                                                     </button>
                                                 </div>
                                                 <div id="boxVideoModul" class="w-full aspect-video rounded-xl overflow-hidden bg-black border border-slate-300">
-                                                    <iframe id="ytPlayerIframe" src="{{ $embedUrl }}" title="Video Pembelajaran"
+                                                    <iframe id="ytPlayerIframe" src="{{ $ytSrc }}" title="Video Pembelajaran"
                                                         class="w-full h-full border-0"
                                                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                                                         allowfullscreen></iframe>
                                                 </div>
                                             @elseif ($videoDirect !== '')
-                                                <video id="directVideoPlayer" controls playsinline class="w-full max-h-[460px] rounded-xl border border-slate-300 bg-black">
+                                                <video id="directVideoPlayer" controls playsinline
+                                                    @if (!$isCompleted) controlsList="nodownload noplaybackrate" disablePictureInPicture @endif
+                                                    class="w-full max-h-[460px] rounded-xl border border-slate-300 bg-black">
                                                     <source src="{{ $videoDirect }}">
                                                     Browser Anda tidak mendukung pemutar video.
                                                 </video>
@@ -493,7 +500,7 @@
                                                         onclick="handleKlikBtnVideo(this)"
                                                         class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-500 border border-slate-300 text-[11px] font-bold transition cursor-not-allowed inline-flex items-center gap-1.5">
                                                         <i class="fa-solid fa-lock"></i>
-                                                        <span id="labelBtnVideo">Tonton Video Terlebih Dahulu (0/15 dtk)</span>
+                                                        <span id="labelBtnVideo">Tonton Video Sampai Selesai (0%)</span>
                                                     </button>
                                                 @else
                                                     <button type="button" id="btnSelesaiSub-{{ $sub['key'] }}"

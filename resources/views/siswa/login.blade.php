@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="id" class="h-full">
 
+@php
+    $finalLogo = !empty($logoUrl) ? $logoUrl : asset('logo.png');
+@endphp
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,7 +16,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" type="image/png" href="{{ asset('logo.png') }}">
+    <link rel="icon" type="image/png" href="{{ $finalLogo }}">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -55,7 +59,7 @@
                 <div class="flex items-center gap-3">
                     <div
                         class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur border border-white/20 p-2 flex items-center justify-center">
-                        <img src="{{ asset('logo.png') }}" alt="Logo E-Learning" class="w-full h-full object-contain">
+                        <img src="{{ $finalLogo }}" alt="Logo E-Learning" class="w-full h-full object-contain">
                     </div>
                     <div>
                         <span class="font-extrabold text-lg tracking-tight block leading-none">Portal E-Learning</span>
@@ -72,7 +76,7 @@
             <!-- Konten Utama Kiri -->
             <div class="relative z-10 my-auto py-8 max-w-lg">
                 <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-3xl p-7 mb-8 shadow-2xl">
-                    <img src="{{ asset('logo.png') }}" alt="Ruang Belajar Siswa"
+                    <img src="{{ $finalLogo }}" alt="Ruang Belajar Siswa"
                         class="w-full max-w-[240px] mx-auto h-auto object-contain drop-shadow-lg">
                 </div>
 
@@ -125,7 +129,7 @@
                 <div class="flex lg:hidden flex-col items-center text-center mb-6">
                     <div
                         class="w-16 h-16 rounded-2xl bg-white border border-slate-200 shadow-sm p-2.5 flex items-center justify-center mb-3">
-                        <img src="{{ asset('logo.png') }}" alt="Logo E-Learning" class="w-full h-full object-contain">
+                        <img src="{{ $finalLogo }}" alt="Logo E-Learning" class="w-full h-full object-contain">
                     </div>
                     <span
                         class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-bold uppercase tracking-wider">
