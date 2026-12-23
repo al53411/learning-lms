@@ -51,6 +51,11 @@
     $urlRuangModul = $modulPertamaAtauAktif
         ? route('siswa.modul.show', $modulPertamaAtauAktif->id)
         : route('siswa.modul.show');
+
+    // URL Kegiatan Ramadhan (aman jika route khusus belum dibuat)
+    $urlRamadhan = Route::has('siswa.ramadhan.index')
+        ? route('siswa.ramadhan.index')
+        : (Route::has('siswa.lkpd.index') ? route('siswa.lkpd.index') : '#');
 @endphp
 
 <body class="bg-slate-100 min-h-screen flex flex-col antialiased text-slate-800">
@@ -154,6 +159,32 @@
             </div>
         </div>
 
+        <!-- BANNER KHUSUS KEGIATAN BULAN RAMADHAN -->
+        <section class="relative overflow-hidden bg-gradient-to-r from-emerald-900 via-teal-800 to-emerald-950 rounded-2xl border border-emerald-700/70 p-5 sm:p-6 text-white shadow-sm">
+            <div class="absolute -right-4 -top-6 text-amber-300/15 text-[120px] pointer-events-none select-none">
+                <i class="fa-solid fa-mosque"></i>
+            </div>
+            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1.5 max-w-2xl">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">
+                        <i class="fa-solid fa-star-and-crescent"></i> Kegiatan Bulan Ramadhan
+                    </span>
+                    <h2 class="text-lg sm:text-xl font-extrabold leading-snug">
+                        Jurnal Ibadah &amp; Amalan Harian Ramadhan
+                    </h2>
+                    <p class="text-xs text-emerald-100/90 leading-relaxed">
+                        Catat puasa harian, sholat wajib &amp; sunnah (berjamaah/sendiri, tempat masjid/rumah, serta nama imam), tadarus, dan kebaikan setiap hari selama bulan suci Ramadhan.
+                    </p>
+                </div>
+                <a href="{{ $urlRamadhan }}"
+                    class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold transition shrink-0 shadow">
+                    <i class="fa-solid fa-moon"></i>
+                    <span>Isi Kegiatan Ramadhan</span>
+                    <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                </a>
+            </div>
+        </section>
+
         <!-- Alert Notifikasi -->
         @if (session('error'))
             <div class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold flex items-center gap-3">
@@ -175,8 +206,8 @@
                 Menu Utama Ruang Belajar
             </h2>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <!-- Menu 1: Modul & Materi Belajar (Langsung ke Halaman Lembar Kerja Modul) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Menu 1: Modul & Materi Belajar -->
                 <a href="{{ $urlRuangModul }}"
                     class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:shadow-md transition flex flex-col justify-between group">
                     <div class="flex items-start justify-between gap-3">
@@ -184,12 +215,12 @@
                             <i class="fa-solid fa-circle-play"></i>
                         </div>
                         <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">
-                            {{ $materiSelesaiCount }}/{{ $totalMateriCount }} Selesai
+                            {{ $materiSelesaiCount }}/{{ $totalMateriCount }}
                         </span>
                     </div>
                     <div class="mt-4">
                         <h3 class="text-base font-extrabold text-slate-900 group-hover:text-indigo-700 transition">
-                            Modul &amp; Materi Belajar
+                            Modul &amp; Materi
                         </h3>
                         <p class="text-xs text-slate-500 mt-1">
                             Tonton video pembelajaran, baca modul PDF, dan ikuti urutan materi.
@@ -209,12 +240,12 @@
                             <i class="fa-solid fa-list-check"></i>
                         </div>
                         <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-[11px] font-bold">
-                            {{ $tugasSelesaiCount }}/{{ $totalTugasCount }} Terkumpul
+                            {{ $tugasSelesaiCount }}/{{ $totalTugasCount }}
                         </span>
                     </div>
                     <div class="mt-4">
                         <h3 class="text-base font-extrabold text-slate-900 group-hover:text-amber-700 transition">
-                            Tugas &amp; LKPD Kelas
+                            Tugas &amp; LKPD
                         </h3>
                         <p class="text-xs text-slate-500 mt-1">
                             Kerjakan lembar kerja, unggah file tugas, dan pantau batas waktu.
@@ -226,26 +257,51 @@
                     </div>
                 </a>
 
-                <!-- Menu 3: Nilai & Rekap Belajar -->
-                <a href="{{ Route::has('siswa.belajar.index') ? route('siswa.belajar.index', ['tab' => 'nilai']) : '#' }}"
-                    class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 hover:shadow-md transition flex flex-col justify-between group">
+                <!-- Menu 3: Kegiatan Selama Ramadhan -->
+                <a href="{{ $urlRamadhan }}"
+                    class="bg-white p-5 rounded-2xl border border-emerald-200 hover:border-emerald-500 hover:shadow-md transition flex flex-col justify-between group">
                     <div class="flex items-start justify-between gap-3">
-                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition flex items-center justify-center text-lg shrink-0">
-                            <i class="fa-solid fa-square-poll-vertical"></i>
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 group-hover:bg-emerald-700 group-hover:text-white transition flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-moon"></i>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
-                            Rata-rata: {{ $rataRataNilai ?? '-' }}
+                        <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-extrabold uppercase">
+                            Ramadhan
                         </span>
                     </div>
                     <div class="mt-4">
                         <h3 class="text-base font-extrabold text-slate-900 group-hover:text-emerald-700 transition">
-                            Nilai &amp; Evaluasi Belajar
+                            Kegiatan Ramadhan
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-1">
+                            Jurnal puasa, sholat berjamaah, nama imam, tempat sholat &amp; tadarus.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-emerald-100 flex items-center justify-between text-xs font-bold text-emerald-700">
+                        <span>Isi Jurnal Ramadhan</span>
+                        <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                    </div>
+                </a>
+
+                <!-- Menu 4: Nilai & Rekap Belajar -->
+                <a href="{{ Route::has('siswa.belajar.index') ? route('siswa.belajar.index', ['tab' => 'nilai']) : '#' }}"
+                    class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-teal-400 hover:shadow-md transition flex flex-col justify-between group">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 group-hover:bg-teal-600 group-hover:text-white transition flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-square-poll-vertical"></i>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 text-[11px] font-bold">
+                            Rata-rata: {{ $rataRataNilai ?? '-' }}
+                        </span>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="text-base font-extrabold text-slate-900 group-hover:text-teal-700 transition">
+                            Nilai &amp; Evaluasi
                         </h3>
                         <p class="text-xs text-slate-500 mt-1">
                             Lihat rekap ketuntasan modul, nilai tugas, dan catatan penilaian guru.
                         </p>
                     </div>
-                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-600">
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-teal-600">
                         <span>Lihat Rekap Nilai</span>
                         <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
                     </div>
@@ -392,7 +448,7 @@
         'guideTitle' => 'Cara Menggunakan Portal Belajar Siswa',
         'guideSteps' => [
             ['icon' => 'fa-circle-play', 'title' => '1. Buka Modul & Materi Belajar', 'desc' => 'Pilih menu Modul & Materi Belajar atau klik salah satu Mata Pelajaran untuk mulai membaca/menonton video.'],
-            ['icon' => 'fa-circle-question', 'title' => '2. Kerjakan Post-Test Setelah Materi Selesai', 'desc' => 'Setelah materi dikonfirmasi selesai, soal Post-Test akan terbuka otomatis untuk mengukur pemahaman Anda.'],
+            ['icon' => 'fa-moon', 'title' => '2. Isi Kegiatan Ramadhan', 'desc' => 'Klik menu Kegiatan Ramadhan untuk mencatat puasa, sholat berjamaah (beserta nama imam & tempat), dan tadarus harian.'],
             ['icon' => 'fa-file-pen', 'title' => '3. Kerjakan Tugas & LKPD Kelas', 'desc' => 'Buka menu Tugas & LKPD Kelas untuk mengisi lembar kerja dan mengunggah file tugas (otomatis dikompres sistem).'],
         ],
     ])

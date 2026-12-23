@@ -21,6 +21,11 @@
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
+                <a href="{{ route('guru.monitoring.index', ['tab' => 'modul']) }}"
+                    class="px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-chart-line text-[11px]"></i>
+                    <span>Monitoring</span>
+                </a>
                 <span class="px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">
                     Total Materi: {{ $daftarMateri->count() }}
                 </span>
@@ -254,6 +259,11 @@
                                 </div>
 
                                 <div class="flex items-center gap-1.5 shrink-0">
+                                    <a href="{{ route('guru.monitoring.index', ['tab' => 'modul', 'materi_id' => $item->id, 'kelas_id' => $item->kelas_id, 'mapel_id' => $item->mapel_id]) }}" title="Monitoring Progres Siswa"
+                                        class="w-8 h-8 rounded bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white border border-blue-300 flex items-center justify-center text-xs transition">
+                                        <i class="fa-solid fa-chart-line"></i>
+                                    </a>
+
                                     <a href="{{ route('guru.materi.index', ['edit' => $item->id]) }}" title="Edit Materi"
                                         class="w-8 h-8 rounded bg-amber-50 hover:bg-amber-500 text-amber-600 hover:text-white border border-amber-300 flex items-center justify-center text-xs transition">
                                         <i class="fa-solid fa-pen"></i>

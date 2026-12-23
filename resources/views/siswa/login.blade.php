@@ -1,6 +1,3 @@
-<!DOCTYPE html>
-<html lang="id" class="h-full">
-
 @php
     $finalLogo = asset('logo.png');
 
@@ -9,180 +6,290 @@
         if ($parsedPath !== '' && file_exists(public_path($parsedPath))) {
             $finalLogo = $logoUrl;
         }
+    } elseif (file_exists(public_path('logo.png'))) {
+        $finalLogo = asset('logo.png');
+    } elseif (file_exists(public_path('Logo.png'))) {
+        $finalLogo = asset('Logo.png');
     }
+
+    // Akun Demo Siswa
+    $akunDemoSiswa = \App\Models\Siswa::where('nisn', '0000000001')->first();
+    $demoNisn = $akunDemoSiswa?->nisn ?? '0000000001';
+    $demoPin = $demoNisn . '*';
+
+    // Sesi Ujian Aktif
+    $daftarSesiAktif = $ujianAktifSekarang ?? \App\Models\Ujian::with(['mapel', 'kelas'])
+        ->where('status', 'aktif')
+        ->orderBy('waktu_mulai', 'asc')
+        ->get();
+
+    $ujianUtamaLogin = $daftarSesiAktif->first();
+    $judulHeaderUjian = $ujianUtamaLogin?->nama_ujian
+        ?? ($ujianUtamaLogin?->mapel?->nama_mapel
+            ? 'UJIAN ' . $ujianUtamaLogin->mapel->nama_mapel
+            : 'PORTAL PEMBELAJARAN & UJIAN CAT');
+
+    // Ambil Berita dari Database (tabel `beritas`) yang berstatus tayang
+    $beritaDb = \Illuminate\Support\Facades\Schema::hasTable('beritas')
+        ? \App\Models\Berita::where('is_published', true)
+            ->orderByDesc('tanggal_publish')
+            ->orderByDesc('id')
+            ->take(10)
+            ->get()
+        : collect();
+
+    $beritaList = $beritaDb->isNotEmpty()
+        ? $beritaDb->map(fn ($b) => [
+            'id'          => $b->id,
+            'kategori'    => $b->kategori,
+            'badge_color' => $b->badge_color,
+            'tanggal'     => optional($b->tanggal_publish ?? $b->created_at)->format('d M Y'),
+            'penulis'     => $b->penulis ?? 'Admin Sekolah',
+            'judul'       => $b->judul,
+            'ringkasan'   => $b->ringkasan_pendek,
+            'gambar'      => $b->gambar_url,
+            'isi'         => $b->isi,
+        ])->values()->toArray()
+        : [
+            [
+                'id'          => 1,
+                'kategori'    => 'Pengumuman',
+                'badge_color' => 'bg-rose-100 text-rose-700 border-rose-200',
+                'tanggal'     => date('d M Y'),
+                'penulis'     => 'Admin Sekolah',
+                'judul'       => 'Pelaksanaan Ujian & Evaluasi Berbasis Online Dimulai',
+                'ringkasan'   => 'Seluruh peserta didik diharapkan menyiapkan NISN dan PIN ujian yang tertera pada kartu peserta 15 menit sebelum sesi dimulai.',
+                'gambar'      => null,
+                'isi'         => "Seluruh peserta didik diharapkan menyiapkan NISN dan PIN ujian (format NISN diikuti tanda *) yang tertera pada kartu peserta minimal 15 menit sebelum sesi dimulai.\n\nPastikan koneksi internet stabil dan tidak berpindah tab/aplikasi lain selama ujian berlangsung. Jika akun terkunci pada perangkat sebelumnya, segera hubungi proktor atau pengawas ruang untuk reset sesi login."
+            ],
+            [
+                'id'          => 2,
+                'kategori'    => 'Jadwal',
+                'badge_color' => 'bg-blue-100 text-blue-700 border-blue-200',
+                'tanggal'     => date('d M Y', strtotime('-1 day')),
+                'penulis'     => 'Kurikulum',
+                'judul'       => 'Panduan Akses Modul Belajar, LKPD, dan Post-Test',
+                'ringkasan'   => 'Setelah login, siswa dapat mempelajari materi sesuai kelas masing-masing, mengerjakan LKPD, lalu menyelesaikan Post-Test.',
+                'gambar'      => null,
+                'isi'         => "Portal LMS siswa kini terintegrasi langsung dengan ruang evaluasi:\n\n1. Buka menu Modul & Materi untuk membaca atau mengunduh berkas pelajaran.\n2. Klik tombol Selesai Belajar agar menu Post-Test terbuka otomatis.\n3. Kumpulkan tugas LKPD sesuai batas waktu yang ditentukan guru mata pelajaran."
+            ],
+            [
+                'id'          => 3,
+                'kategori'    => 'Tips',
+                'badge_color' => 'bg-emerald-100 text-emerald-700 border-emerald-200',
+                'tanggal'     => date('d M Y', strtotime('-2 days')),
+                'penulis'     => 'Tim Teknis MahesAPP',
+                'judul'       => 'Uji Coba Tampilan Ujian Menggunakan Akun Demo Siswa',
+                'ringkasan'   => 'Bagi peserta baru yang ingin berlatih cara navigasi soal dan penyimpanan jawaban otomatis, tersedia akun simulasi siap pakai.',
+                'gambar'      => null,
+                'isi'         => "Sebelum mengikuti ujian sesungguhnya, peserta didik dapat mencoba simulasi menggunakan akun demo:\n\n• NISN Demo: {$demoNisn}\n• PIN Demo: {$demoPin}\n\nKlik tombol 'Coba Akun Demo' pada halaman ini untuk mengisi form login secara otomatis."
+            ],
+        ];
 @endphp
+<!DOCTYPE html>
+<html lang="id">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk Siswa — Portal E-Learning</title>
-
-    <!-- Google Fonts & Font Awesome -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
+    <title>Portal Berita & Login Siswa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="icon" type="image/png" href="{{ $finalLogo }}">
-
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
     <style>
-        .bg-grid-pattern {
-            background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
-            background-size: 24px 24px;
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #eef2f6;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(15, 42, 86, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(29, 78, 216, 0.08) 0px, transparent 50%);
+        }
+
+        @keyframes modalPopIn {
+            from { opacity: 0; transform: scale(0.95) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-pop-in {
+            animation: modalPopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
     </style>
 </head>
 
-<body
-    class="min-h-screen min-h-[100dvh] w-full bg-slate-50 text-slate-800 font-sans antialiased selection:bg-blue-600 selection:text-white">
+<body class="text-slate-800 min-h-screen flex flex-col justify-between antialiased">
 
-    <div class="min-h-screen min-h-[100dvh] grid grid-cols-1 lg:grid-cols-12">
-
-        <!-- KIRI: Branding & Panduan Singkat Siswa (Desktop) -->
-        <div
-            class="hidden lg:flex lg:col-span-6 relative bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-950 text-white p-12 xl:p-16 flex-col justify-between overflow-hidden">
-            <div class="absolute inset-0 bg-grid-pattern opacity-60 pointer-events-none"></div>
-            <div class="absolute -top-24 -left-24 w-96 h-96 bg-sky-400/20 rounded-full blur-3xl pointer-events-none">
-            </div>
-            <div
-                class="absolute -bottom-28 -right-24 w-[26rem] h-[26rem] bg-indigo-500/25 rounded-full blur-3xl pointer-events-none">
-            </div>
-
-            <!-- Header Brand -->
-            <div class="relative z-10 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div
-                        class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur border border-white/20 p-2 flex items-center justify-center">
-                        <img src="{{ $finalLogo }}" onerror="this.onerror=null;this.src='{{ asset('logo.png') }}';"
-                            alt="Logo E-Learning" class="w-full h-full object-contain">
-                    </div>
-                    <div>
-                        <span class="font-extrabold text-lg tracking-tight block leading-none">Portal E-Learning</span>
-                        <span class="text-[11px] font-medium text-blue-200 tracking-wider uppercase">Ruang Belajar
-                            Siswa</span>
-                    </div>
+    <!-- HEADER BAR -->
+    <header class="bg-[#0B2447] text-white border-b-4 border-amber-400 shadow-md sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-sm shrink-0">
+                    <img src="{{ $finalLogo }}"
+                        onerror="this.onerror=null;this.src='{{ asset('logo.png') }}';"
+                        alt="Logo" class="w-full h-full object-contain">
                 </div>
-                <span
-                    class="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold tracking-wider uppercase">
-                    Akun Siswa
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2 py-0.5 rounded bg-amber-400 text-[#0B2447] text-[10px] font-extrabold tracking-wider uppercase">
+                            PORTAL SISWA
+                        </span>
+                        <span class="text-[11px] text-blue-200 font-semibold hidden sm:inline">
+                            Berita, LMS &amp; CAT
+                        </span>
+                    </div>
+                    <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-snug mt-0.5 uppercase">
+                        {{ $judulHeaderUjian }}
+                    </h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span class="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 bg-white/10 px-3 py-1.5 rounded-lg border border-white/15">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    SERVER ONLINE
                 </span>
-            </div>
-
-            <!-- Konten Utama Kiri -->
-            <div class="relative z-10 my-auto py-8 max-w-lg">
-                <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-3xl p-7 mb-8 shadow-2xl">
-                    <img src="{{ $finalLogo }}" onerror="this.onerror=null;this.src='{{ asset('logo.png') }}';"
-                        alt="Ruang Belajar Siswa"
-                        class="w-full max-w-[240px] mx-auto h-auto object-contain drop-shadow-lg">
-                </div>
-
-                <span
-                    class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-400/20 border border-sky-300/30 text-sky-100 text-xs font-semibold mb-4">
-                    <i class="fa-solid fa-sparkles text-amber-300"></i>
-                    Siap Belajar Hari Ini
-                </span>
-
-                <h2 class="text-2xl xl:text-3xl font-extrabold leading-tight tracking-tight text-white mb-3">
-                    Akses Materi Pelajaran dan Kerjakan LKPD Secara Mandiri.
-                </h2>
-                <p class="text-sm text-blue-100/90 leading-relaxed mb-7">
-                    Gunakan NISN dan kata sandi yang diberikan oleh wali kelas untuk membaca modul pembelajaran,
-                    menyimak video materi, dan mengumpulkan tugas.
-                </p>
-
-                <div class="grid grid-cols-3 gap-3">
-                    <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5">
-                        <i class="fa-solid fa-book-open-reader text-sky-300 text-sm mb-1.5 block"></i>
-                        <div class="text-xs font-bold text-white">Modul Kelas</div>
-                        <div class="text-[11px] text-blue-200 mt-0.5">Materi terstruktur</div>
-                    </div>
-                    <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5">
-                        <i class="fa-solid fa-clipboard-check text-emerald-300 text-sm mb-1.5 block"></i>
-                        <div class="text-xs font-bold text-white">LKPD &amp; Tugas</div>
-                        <div class="text-[11px] text-blue-200 mt-0.5">Kirim langsung</div>
-                    </div>
-                    <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5">
-                        <i class="fa-solid fa-award text-amber-300 text-sm mb-1.5 block"></i>
-                        <div class="text-xs font-bold text-white">Capaian Belajar</div>
-                        <div class="text-[11px] text-blue-200 mt-0.5">Pantau progres</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Footer Kiri -->
-            <div
-                class="relative z-10 flex items-center justify-between text-xs text-blue-200/80 border-t border-white/15 pt-5">
-                <span>&copy; {{ date('Y') }} Portal E-Learning Sekolah</span>
-                <span>Ruang Belajar Digital</span>
+                <button type="button" onclick="isiAkunDemo(false)"
+                    class="px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#0B2447] text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer">
+                    <i class="fa-solid fa-flask"></i>
+                    <span class="hidden sm:inline">Coba Akun Demo</span>
+                    <span class="sm:hidden">Demo</span>
+                </button>
             </div>
         </div>
+    </header>
 
-        <!-- KANAN: Form Login Siswa -->
-        <div class="lg:col-span-6 flex flex-col items-center justify-center p-5 sm:p-10 bg-slate-50">
-            <div class="w-full max-w-[420px]">
+    <!-- KONTEN UTAMA: BERITA AWAL (KIRI) & FORM LOGIN (KANAN) -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-                <!-- Header Mobile -->
-                <div class="flex lg:hidden flex-col items-center text-center mb-6">
-                    <div
-                        class="w-16 h-16 rounded-2xl bg-white border border-slate-200 shadow-sm p-2.5 flex items-center justify-center mb-3">
-                        <img src="{{ $finalLogo }}" onerror="this.onerror=null;this.src='{{ asset('logo.png') }}';"
-                            alt="Logo E-Learning" class="w-full h-full object-contain">
+            <!-- KOLOM KIRI (7 KOLOM): PAPAN BERITA & PENGUMUMAN -->
+            <section class="lg:col-span-7 space-y-5">
+
+                <!-- Banner Selamat Datang / Sesi Aktif -->
+                <div class="bg-gradient-to-br from-[#0B2447] via-[#133366] to-[#1d4ed8] text-white rounded-2xl p-6 shadow-lg relative overflow-hidden">
+                    <div class="absolute -right-10 -bottom-10 w-44 h-44 rounded-full border-[18px] border-white/10 pointer-events-none"></div>
+                    <div class="relative z-10 space-y-2.5">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold text-amber-300">
+                            <i class="fa-solid fa-bullhorn"></i>
+                            <span>Info Terbaru Sebelum Login</span>
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold leading-snug">
+                            Berita, Ucapan &amp; Pengumuman
+                        </h2>
+                        <p class="text-xs sm:text-sm text-blue-100 leading-relaxed max-w-xl">
+                            Baca pengumuman jadwal ujian, ucapan, kegiatan bulan Ramadhan, dan panduan belajar sebelum masuk ke ruang ujian Anda.
+                        </p>
+
+                        @if ($daftarSesiAktif->count() > 0)
+                            <div class="pt-2 flex flex-wrap gap-2">
+                                @foreach ($daftarSesiAktif->take(3) as $sesi)
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/25 border border-emerald-300/40 text-[11px] font-bold text-emerald-100">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+                                        {{ $sesi->mapel->nama_mapel ?? $sesi->nama_ujian }}
+                                    </span>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
-                    <span
-                        class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-bold uppercase tracking-wider">
-                        Portal E-Learning • Siswa
-                    </span>
                 </div>
 
-                <!-- Card Form Login -->
-                <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/60 p-7 sm:p-9">
+                <!-- Filter Kategori Berita -->
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-newspaper text-blue-700"></i>
+                        <span>Daftar Berita &amp; Ucapan</span>
+                    </h3>
+                    <div class="flex flex-wrap items-center gap-1.5" id="filterBeritaBtns">
+                        <button type="button" onclick="filterBerita('Semua', this)"
+                            class="berita-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[#0B2447] text-white cursor-pointer transition">
+                            Semua
+                        </button>
+                        <button type="button" onclick="filterBerita('Pengumuman', this)"
+                            class="berita-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                            Pengumuman
+                        </button>
+                        <button type="button" onclick="filterBerita('Jadwal', this)"
+                            class="berita-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                            Jadwal
+                        </button>
+                        <button type="button" onclick="filterBerita('Tips', this)"
+                            class="berita-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                            Tips
+                        </button>
+                    </div>
+                </div>
 
-                    <div class="mb-6">
-                        <div class="flex items-center justify-between gap-2 mb-1">
-                            <h1 class="text-2xl sm:text-[26px] font-extrabold text-slate-900 tracking-tight">
-                                Masuk Kelas
-                            </h1>
-                            <span
-                                class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">
-                                Siswa
-                            </span>
+                <!-- List Kartu Berita -->
+                <div class="space-y-3" id="beritaContainer">
+                    @foreach ($beritaList as $item)
+                        <article data-kategori="{{ $item['kategori'] }}"
+                            class="berita-card bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-md hover:border-blue-300 transition">
+                            @if (!empty($item['gambar']))
+                                <div class="w-full bg-slate-100 border-b border-slate-200 flex items-center justify-center p-2 cursor-pointer"
+                                    onclick='openBeritaModal(@json($item))'>
+                                    <img src="{{ $item['gambar'] }}" alt="{{ $item['judul'] }}"
+                                        class="w-full max-h-80 object-contain rounded-lg">
+                                </div>
+                            @endif
+                            <div class="p-5">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <span class="px-2.5 py-0.5 rounded-md border text-[10px] font-extrabold uppercase tracking-wide {{ $item['badge_color'] }}">
+                                        {{ $item['kategori'] }}
+                                    </span>
+                                    <span class="text-[11px] text-slate-400 font-semibold flex items-center gap-1.5">
+                                        <i class="fa-regular fa-calendar"></i> {{ $item['tanggal'] }}
+                                        <span>&bull;</span>
+                                        <span>{{ $item['penulis'] }}</span>
+                                    </span>
+                                </div>
+                                <h4 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">
+                                    {{ $item['judul'] }}
+                                </h4>
+                                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                                    {{ $item['ringkasan'] }}
+                                </p>
+                                <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
+                                    <button type="button"
+                                        onclick='openBeritaModal(@json($item))'
+                                        class="text-xs font-bold text-blue-700 hover:text-blue-900 inline-flex items-center gap-1.5 cursor-pointer">
+                                        <span>Baca selengkapnya</span>
+                                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+
+            <!-- KOLOM KANAN (5 KOLOM): FORM LOGIN PESERTA (STICKY DI DESKTOP) -->
+            <aside class="lg:col-span-5 lg:sticky lg:top-24">
+                <div class="bg-white rounded-2xl shadow-xl border border-slate-200/90 p-6 sm:p-7">
+                    <div class="border-b border-slate-200 pb-4 mb-5 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Autentikasi Peserta</span>
+                            <h3 class="text-xl font-extrabold text-slate-900 mt-0.5">Login Ujian / LMS</h3>
                         </div>
-                        <p class="text-slate-500 text-xs sm:text-sm">
-                            Masukkan NISN dan kata sandi untuk mengakses materi &amp; LKPD.
-                        </p>
+                        <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center">
+                            <i class="fa-solid fa-user-lock"></i>
+                        </div>
                     </div>
 
-                    <!-- Alert Error Validasi -->
                     @if ($errors->any())
-                        <div
-                            class="mb-5 bg-rose-50 border border-rose-200 text-rose-700 text-xs p-3.5 rounded-2xl space-y-1">
+                        <div class="mb-4 bg-rose-50 border-l-4 border-rose-600 text-rose-700 text-xs p-3 rounded-r-lg space-y-1">
                             @foreach ($errors->all() as $error)
-                                <div class="flex items-start gap-2 font-medium">
-                                    <i class="fa-solid fa-circle-exclamation text-rose-500 mt-0.5 shrink-0"></i>
+                                <div class="flex items-start gap-2 font-semibold">
+                                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
                                     <span>{{ $error }}</span>
                                 </div>
                             @endforeach
                         </div>
                     @endif
 
-                    <!-- Alert Session Error -->
                     @if (session('error'))
-                        <div
-                            class="mb-5 bg-rose-50 border border-rose-200 text-rose-700 text-xs p-3.5 rounded-2xl flex items-start gap-2 font-medium">
-                            <i class="fa-solid fa-circle-exclamation text-rose-500 mt-0.5 shrink-0"></i>
+                        <div class="mb-4 bg-rose-50 border-l-4 border-rose-600 text-rose-700 text-xs p-3 rounded-r-lg flex items-start gap-2 font-semibold">
+                            <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
                             <span>{{ session('error') }}</span>
                         </div>
                     @endif
@@ -190,83 +297,123 @@
                     <form id="formLoginSiswa" action="{{ route('siswa.login.post') }}" method="POST" class="space-y-4">
                         @csrf
 
-                        <!-- Input NISN -->
                         <div>
-                            <label for="nisn" class="block text-xs font-bold text-slate-700 mb-1.5">
-                                NISN Siswa
+                            <label for="nisn" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
+                                Nomor Peserta / NISN
                             </label>
-                            <div class="relative flex items-center">
-                                <span class="absolute left-3.5 text-slate-400 text-sm pointer-events-none">
-                                    <i class="fa-solid fa-id-badge"></i>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                                    <i class="fa-solid fa-id-badge text-sm"></i>
                                 </span>
-                                <input type="text" id="nisn" name="nisn" value="{{ old('nisn') }}" required autofocus
+                                <input type="text" id="nisn" name="nisn" value="{{ old('nisn') }}" required
                                     inputmode="numeric" placeholder="Contoh: 0146752372" autocomplete="username"
-                                    class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition font-medium">
+                                    class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/15 transition font-semibold">
                             </div>
                         </div>
 
-                        <!-- Input Password -->
                         <div>
                             <div class="flex items-center justify-between mb-1.5">
-                                <label for="password" class="block text-xs font-bold text-slate-700">
-                                    Kata Sandi
+                                <label for="password" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">
+                                    Password / PIN Peserta
                                 </label>
-                                <span class="text-[11px] font-semibold text-blue-600">
-                                    Bawaan: NISN + *
+                                <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                                    Format: NISN + *
                                 </span>
                             </div>
-                            <div class="relative flex items-center">
-                                <span class="absolute left-3.5 text-slate-400 text-sm pointer-events-none">
-                                    <i class="fa-solid fa-lock"></i>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                                    <i class="fa-solid fa-key text-sm"></i>
                                 </span>
                                 <input type="password" id="password" name="password" required
-                                    placeholder="Masukkan kata sandi" autocomplete="current-password"
-                                    class="w-full pl-10 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition font-medium">
+                                    placeholder="NISN diakhiri tanda *" autocomplete="current-password"
+                                    class="w-full pl-10 pr-11 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/15 transition font-semibold">
                                 <button type="button" onclick="togglePasswordVisibility()"
-                                    aria-label="Tampilkan kata sandi"
-                                    class="absolute right-3.5 text-slate-400 hover:text-blue-600 transition p-1">
+                                    class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-blue-700 transition cursor-pointer"
+                                    title="Tampilkan / Sembunyikan PIN">
                                     <i id="eye-icon" class="fa-solid fa-eye text-sm"></i>
                                 </button>
                             </div>
                         </div>
 
-                        <!-- Tombol Submit -->
-                        <button type="submit" id="btnSubmitSiswa"
-                            class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg shadow-blue-600/25 transition duration-150 text-sm flex items-center justify-center gap-2 cursor-pointer mt-2">
-                            <span>Masuk Kelas</span>
-                            <i class="fa-solid fa-arrow-right text-xs"></i>
+                        <button type="submit" id="btnSubmitUjian"
+                            class="w-full py-3.5 px-6 rounded-xl bg-[#0B2447] hover:bg-blue-800 active:bg-blue-900 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-right-to-bracket"></i>
+                            <span>Masuk ke Ruang Ujian</span>
                         </button>
                     </form>
 
-                    <!-- Bantuan & Link Login Guru/Admin -->
-                    <div
-                        class="mt-6 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-                        <span>Lupa sandi? <strong class="text-slate-700">Hubungi Wali Kelas</strong></span>
-                        @if (Route::has('login'))
-                            <a href="{{ route('login') }}" class="text-blue-600 hover:text-blue-700 font-semibold">
-                                Login Guru / Admin →
-                            </a>
-                        @endif
+                    <!-- Kotak Info Akun Demo Ringkas -->
+                    <div class="mt-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+                        <div class="flex items-center justify-between text-[11px] font-bold text-emerald-900">
+                            <span><i class="fa-solid fa-flask mr-1 text-emerald-600"></i> Akun Demo Siswa</span>
+                            <button type="button" onclick="isiAkunDemo(true)"
+                                class="text-emerald-700 hover:text-emerald-900 underline cursor-pointer">
+                                Masuk Otomatis
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] font-mono text-emerald-800 bg-white/80 rounded-lg px-2.5 py-1.5 border border-emerald-200/70">
+                            <span>NISN: <b>{{ $demoNisn }}</b></span>
+                            <span>PIN: <b>{{ $demoPin }}</b></span>
+                        </div>
                     </div>
 
+                    <div class="mt-4 p-3 rounded-xl bg-amber-50/80 border border-amber-200 flex items-center gap-2 text-[11px] text-amber-900">
+                        <i class="fa-solid fa-headset text-amber-600 text-sm shrink-0"></i>
+                        <span>Kendala login atau terkunci sesi? <b>Hubungi Proktor / Pengawas.</b></span>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-[11px] text-slate-500 mt-6">
+        &copy; {{ date('Y') }} <b>MahesAPP &bull; {{ $judulHeaderUjian }}</b>. Hak Cipta Dilindungi.
+    </footer>
+
+    <!-- MODAL DETAIL BERITA -->
+    <div id="beritaModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-pop-in w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-slate-200">
+            <div class="bg-[#0B2447] border-b-4 border-amber-400 px-6 py-4 text-white flex items-start justify-between gap-3 sticky top-0 z-10">
+                <div>
+                    <span id="modalBeritaKategori" class="inline-block px-2 py-0.5 rounded bg-amber-400 text-[#0B2447] text-[10px] font-extrabold uppercase tracking-wider mb-1"></span>
+                    <h3 id="modalBeritaJudul" class="text-base font-extrabold leading-snug"></h3>
+                </div>
+                <button type="button" onclick="closeBeritaModal()" class="text-white/80 hover:text-white p-1 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div id="modalBeritaGambarWrapper" class="hidden w-full bg-slate-100 rounded-xl border border-slate-200 p-2 flex items-center justify-center">
+                    <img id="modalBeritaGambar" src="" alt="Gambar Berita"
+                        class="w-full max-h-[65vh] object-contain rounded-lg">
+                </div>
+                <div id="modalBeritaMeta" class="text-[11px] text-slate-500 font-semibold"></div>
+                <div id="modalBeritaIsi" class="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line"></div>
+                <div class="pt-2 border-t border-slate-100 flex justify-end">
+                    <button type="button" onclick="closeBeritaModal()"
+                        class="px-4 py-2 rounded-xl bg-[#0B2447] hover:bg-blue-800 text-white text-xs font-bold cursor-pointer">
+                        Tutup
+                    </button>
                 </div>
             </div>
         </div>
-
     </div>
 
-    <!-- Overlay Animasi Saat Form Login Dikirim -->
+    <!-- OVERLAY LOADING LOGIN -->
     <div id="loadingLoginOverlay"
-        class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-white px-4 text-center">
-        <div
-            class="w-16 h-16 rounded-2xl bg-blue-600 text-white flex items-center justify-center animate-bounce mb-4 shadow-xl shadow-blue-500/30 border border-blue-400/30">
-            <i class="fa-solid fa-book-open-reader text-2xl"></i>
+        class="hidden fixed inset-0 bg-[#0B2447]/75 backdrop-blur-md z-50 flex flex-col items-center justify-center text-white px-4 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-white text-[#0B2447] flex items-center justify-center animate-bounce mb-4 shadow-2xl">
+            <i class="fa-solid fa-spinner fa-spin text-2xl"></i>
         </div>
-        <h3 class="text-sm font-extrabold tracking-wide uppercase">Memverifikasi Akun Siswa...</h3>
-        <p class="text-xs text-slate-300 mt-1">Menyiapkan ruang belajar dan materi kelas Anda.</p>
+        <h3 class="text-sm font-extrabold tracking-wide uppercase">Memverifikasi Data Peserta...</h3>
+        <p class="text-xs text-blue-200 mt-1">Menyiapkan ruang ujian &amp; LMS Anda.</p>
     </div>
 
     <script>
+        const DEMO_NISN = @json($demoNisn);
+        const DEMO_PIN = @json($demoPin);
+
         function togglePasswordVisibility() {
             const pwd = document.getElementById('password');
             const icon = document.getElementById('eye-icon');
@@ -281,9 +428,74 @@
             }
         }
 
+        function isiAkunDemo(autoSubmit = false) {
+            const nisnInput = document.getElementById('nisn');
+            const pwdInput = document.getElementById('password');
+            const eyeIcon = document.getElementById('eye-icon');
+
+            if (nisnInput) nisnInput.value = DEMO_NISN;
+            if (pwdInput) {
+                pwdInput.value = DEMO_PIN;
+                pwdInput.type = 'text';
+            }
+            if (eyeIcon) {
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+            }
+
+            if (autoSubmit) {
+                document.getElementById('btnSubmitUjian').disabled = true;
+                document.getElementById('loadingLoginOverlay').classList.remove('hidden');
+                document.getElementById('formLoginSiswa').submit();
+            } else {
+                nisnInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                document.getElementById('btnSubmitUjian')?.focus();
+            }
+        }
+
+        function filterBerita(kategori, btn) {
+            document.querySelectorAll('.berita-filter-btn').forEach(el => {
+                el.classList.remove('bg-[#0B2447]', 'text-white');
+                el.classList.add('bg-white', 'text-slate-600', 'border', 'border-slate-200');
+            });
+            btn.classList.add('bg-[#0B2447]', 'text-white');
+            btn.classList.remove('bg-white', 'text-slate-600', 'border', 'border-slate-200');
+
+            document.querySelectorAll('.berita-card').forEach(card => {
+                const match = kategori === 'Semua' || card.dataset.kategori === kategori;
+                card.classList.toggle('hidden', !match);
+            });
+        }
+
+        function openBeritaModal(item) {
+            document.getElementById('modalBeritaKategori').textContent = item.kategori;
+            document.getElementById('modalBeritaJudul').textContent = item.judul;
+            document.getElementById('modalBeritaMeta').textContent = `${item.tanggal} • Oleh ${item.penulis}`;
+            document.getElementById('modalBeritaIsi').textContent = item.isi;
+
+            const imgWrapper = document.getElementById('modalBeritaGambarWrapper');
+            const imgEl = document.getElementById('modalBeritaGambar');
+            if (item.gambar) {
+                imgEl.src = item.gambar;
+                imgWrapper.classList.remove('hidden');
+            } else {
+                imgEl.src = '';
+                imgWrapper.classList.add('hidden');
+            }
+
+            document.getElementById('beritaModal').classList.remove('hidden');
+        }
+
+        function closeBeritaModal() {
+            document.getElementById('beritaModal').classList.add('hidden');
+        }
+
+        document.getElementById('beritaModal').addEventListener('click', function (e) {
+            if (e.target === this) closeBeritaModal();
+        });
+
         document.getElementById('formLoginSiswa').addEventListener('submit', function () {
-            const btn = document.getElementById('btnSubmitSiswa');
-            if (btn) btn.disabled = true;
+            document.getElementById('btnSubmitUjian').disabled = true;
             document.getElementById('loadingLoginOverlay').classList.remove('hidden');
         });
     </script>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BeritaController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -14,8 +15,8 @@ use App\Http\Controllers\SuperAdmin\KepsekController;
 use App\Http\Controllers\SuperAdmin\MapelController as SuperadminMapelController;
 use App\Http\Controllers\SuperAdmin\SekolahController as SuperadminSekolahController;
 use App\Http\Controllers\SuperAdmin\SoalController as SuperadminSoalController;
-use App\Http\Controllers\SuperAdmin\UserController;
 use App\Http\Controllers\SuperAdmin\SystemResetController;
+use App\Http\Controllers\SuperAdmin\UserController;
 
 // ==========================================
 // IMPORT CONTROLLER ADMIN SEKOLAH
@@ -45,7 +46,9 @@ use App\Http\Controllers\Guru\DashboardController as GuruDashboardController;
 use App\Http\Controllers\Guru\GuruSiswaController;
 use App\Http\Controllers\Guru\LkpdController as GuruLkpdController;
 use App\Http\Controllers\Guru\MateriController as GuruMateriController;
+use App\Http\Controllers\Guru\MonitoringBelajarController as GuruMonitoringBelajarController;
 use App\Http\Controllers\Guru\PostTestController as GuruPostTestController;
+use App\Http\Controllers\Guru\GuruRamadhanController;
 
 // ==========================================
 // IMPORT CONTROLLER SISWA
@@ -55,6 +58,7 @@ use App\Http\Controllers\Siswa\DashboardController as SiswaDashboardController;
 use App\Http\Controllers\Siswa\MateriTugasController;
 use App\Http\Controllers\Siswa\PostTestController as SiswaPostTestController;
 use App\Http\Controllers\Siswa\SiswaLkpdController;
+use App\Http\Controllers\Siswa\JurnalRamadhanController;
 
 // Redirect Halaman Utama langsung ke Login Admin/Staff
 Route::get('/', function () {
@@ -133,6 +137,11 @@ Route::middleware(['auth', 'role:superadmin'])
         // System Reset
         Route::delete('/reset-all-users-data', [SystemResetController::class, 'destroyAllData'])
             ->name('resetAllData');
+
+        // Route Berita (dikunci parameter {berita} agar binding update/destroy tidak error)
+        Route::resource('berita', BeritaController::class)
+            ->except(['create', 'show', 'edit'])
+            ->parameters(['berita' => 'berita']);
     });
 
 // ==========================================
@@ -214,9 +223,14 @@ Route::middleware(['auth', 'role:admin,admin_sekolah,kepsek,superadmin,guru,prok
 
         // Ganti Sandi Bawaan Login Pertama
         Route::post('/ganti-sandi-awal', [AdminProfilController::class, 'updateSandiAwal'])->name('ganti-sandi-awal');
+
+        // Route Berita
+        Route::resource('berita', BeritaController::class)
+            ->except(['create', 'show', 'edit'])
+            ->parameters(['berita' => 'berita']);
     });
 
-// ==========================================
+/// ==========================================
 // GROUP ROUTE KHUSUS GURU
 // ==========================================
 Route::middleware(['auth', 'role:guru,superadmin,admin'])
@@ -257,13 +271,26 @@ Route::middleware(['auth', 'role:guru,superadmin,admin'])
         Route::delete('/posttest/{id}', [GuruPostTestController::class, 'destroy'])
             ->whereNumber('id')
             ->name('posttest.destroy');
+
+        // Manajemen Materi & Jurnal Ramadhan Guru PAI
+        Route::get('/ramadhan', [GuruRamadhanController::class, 'index'])->name('ramadhan.index');
+        Route::post('/ramadhan/materi', [GuruRamadhanController::class, 'storeMateri'])->name('ramadhan.materi.store');
+        Route::delete('/ramadhan/materi/{id}', [GuruRamadhanController::class, 'destroyMateri'])->name('ramadhan.materi.destroy');
+        
+        // Monitoring & Hasil Kegiatan Ramadhan Siswa
+        Route::get('/ramadhan/monitoring', [GuruRamadhanController::class, 'monitoring'])->name('ramadhan.monitoring');
+
+        // Monitoring Hasil Belajar Siswa (Modul, Post-Test & LKPD)
+        Route::get('/monitoring-belajar', [GuruMonitoringBelajarController::class, 'index'])->name('monitoring.index');
+        Route::post('/monitoring-belajar/lkpd/{pengumpulanId}/nilai', [GuruMonitoringBelajarController::class, 'simpanNilaiLkpd'])
+            ->whereNumber('pengumpulanId')
+            ->name('monitoring.lkpd.nilai');
     });
 
 // ==========================================
 // GROUP ROUTE KHUSUS SISWA
 // ==========================================
 Route::prefix('siswa')->name('siswa.')->group(function () {
-    // Bebas dari middleware guest/auth agar /siswa/login tidak ter-redirect ke /login admin
     Route::get('/login', [SiswaAuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [SiswaAuthController::class, 'login'])->name('login.post');
 
@@ -306,7 +333,7 @@ Route::prefix('siswa')->name('siswa.')->group(function () {
             ->whereNumber('id')
             ->name('lkpd.file');
 
-        // Halaman Post-Test Siswa (terbuka setelah materi selesai)
+        // Halaman Post-Test Siswa
         Route::get('/posttest/{materiId}', [SiswaPostTestController::class, 'show'])
             ->whereNumber('materiId')
             ->name('posttest.show');
@@ -315,6 +342,10 @@ Route::prefix('siswa')->name('siswa.')->group(function () {
             ->name('posttest.submit');
 
         Route::post('/logout', [SiswaAuthController::class, 'logout'])->name('logout');
+
+        // Jurnal & Kegiatan Ramadhan Siswa
+        Route::get('/ramadhan', [JurnalRamadhanController::class, 'index'])->name('ramadhan.index');
+        Route::post('/ramadhan', [JurnalRamadhanController::class, 'store'])->name('ramadhan.store');
     });
 });
 

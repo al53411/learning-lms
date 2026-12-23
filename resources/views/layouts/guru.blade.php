@@ -14,6 +14,15 @@
         $logoPath = public_path('logo.png');
         $logoUrl = file_exists($logoPath) ? asset('logo.png') . '?v=' . filemtime($logoPath) : asset('favicon.png');
         $currentUser = Auth::user();
+
+        // Cek status Guru PAI dari tabel gurus (kolom mata_pelajaran & jenis_guru)
+        $userRole = strtolower($currentUser->role ?? '');
+        $dataGuru = $currentUser ? \App\Models\Guru::where('user_id', $currentUser->id)->first() : null;
+        $mapelGuru = strtolower(($dataGuru->mata_pelajaran ?? '') . ' ' . ($dataGuru->jenis_guru ?? ''));
+
+        $isGuruPai = in_array($userRole, ['admin', 'superadmin', 'super_admin'], true)
+            || str_contains($mapelGuru, 'agama islam')
+            || str_contains($mapelGuru, 'pai');
     @endphp
     <link rel="icon" type="image/png" href="{{ $logoUrl }}">
 
@@ -205,11 +214,20 @@
                         </a>
 
                         @if(Route::has('admin.soal.paket'))
-                            <a href="{{ route('admin.soal.paket') }}"
+                            <a href="#"
                                 class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.soal.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                                 <i
                                     class="fa-solid fa-layer-group w-5 text-center {{ request()->routeIs('admin.soal.*') ? 'text-white' : 'text-amber-600' }}"></i>
                                 <span>Bank Paket Soal</span>
+                            </a>
+                        @endif
+
+                        @if ($isGuruPai)
+                            <a href="{{ Route::has('guru.ramadhan.index') ? route('guru.ramadhan.index') : url('/guru/ramadhan') }}"
+                                class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('guru.ramadhan.index') || request()->is('guru/ramadhan') ? 'bg-emerald-700 text-white font-semibold' : 'text-slate-700 hover:bg-emerald-100/80 hover:text-emerald-900' }}">
+                                <i
+                                    class="fa-solid fa-moon w-5 text-center {{ request()->routeIs('guru.ramadhan.index') || request()->is('guru/ramadhan') ? 'text-amber-300' : 'text-emerald-600' }}"></i>
+                                <span>Materi &amp; Jurnal Ramadhan</span>
                             </a>
                         @endif
                     </div>
@@ -220,12 +238,28 @@
                     <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Hasil &amp;
                         Laporan</p>
                     <div class="space-y-1">
+                        <a href="{{ Route::has('guru.monitoring.index') ? route('guru.monitoring.index') : url('/guru/monitoring-belajar') }}"
+                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('guru.monitoring.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                            <i
+                                class="fa-solid fa-chart-line w-5 text-center {{ request()->routeIs('guru.monitoring.*') ? 'text-white' : 'text-blue-600' }}"></i>
+                            <span>Monitoring Modul &amp; LKPD</span>
+                        </a>
+
                         @if(Route::has('admin.ujian.rekap'))
-                            <a href="{{ route('admin.ujian.rekap') }}"
+                            <a href="#"
                                 class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.ujian.rekap*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                                 <i
                                     class="fa-solid fa-clipboard-check w-5 text-center {{ request()->routeIs('admin.ujian.rekap*') ? 'text-white' : 'text-emerald-600' }}"></i>
                                 <span>Rekap Hasil Belajar</span>
+                            </a>
+                        @endif
+
+                        @if ($isGuruPai)
+                            <a href="{{ Route::has('guru.ramadhan.monitoring') ? route('guru.ramadhan.monitoring') : url('/guru/ramadhan/monitoring') }}"
+                                class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('guru.ramadhan.monitoring') || request()->is('guru/ramadhan/monitoring*') ? 'bg-emerald-700 text-white font-semibold' : 'text-slate-700 hover:bg-emerald-100/80 hover:text-emerald-900' }}">
+                                <i
+                                    class="fa-solid fa-chart-column w-5 text-center {{ request()->routeIs('guru.ramadhan.monitoring') || request()->is('guru/ramadhan/monitoring*') ? 'text-amber-300' : 'text-emerald-600' }}"></i>
+                                <span>Monitoring Ramadhan</span>
                             </a>
                         @endif
                     </div>
@@ -299,7 +333,7 @@
                         <span
                             class="inline-flex items-center px-2.5 py-1 rounded-sm text-[11px] sm:text-xs font-semibold bg-blue-100/80 text-blue-800 border border-blue-300 shrink-0">
                             <i class="fa-solid fa-calendar-days mr-1.5 text-blue-600"></i>
-                            <span class="hidden sm:inline">TP: </span>{{ $taAktif->tahun }} ({{$taAktif->semester }})
+                            <span class="hidden sm:inline">TP: </span>{{ $taAktif->tahun }} ({{ $taAktif->semester }})
                         </span>
                     @endif
 

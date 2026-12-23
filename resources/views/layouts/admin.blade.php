@@ -14,8 +14,8 @@
         $logoPath = public_path('logo.png');
         $logoUrl = file_exists($logoPath) ? asset('logo.png') . '?v=' . filemtime($logoPath) : asset('favicon.png');
         $currentUser = Auth::user();
-        $userRole = strtolower($currentUser->role ?? 'admin');
-        $isPetugasUjian = in_array($userRole, ['proktor', 'pengawas', 'korektor']);
+        $userRole = strtolower(trim($currentUser->role ?? 'admin'));
+        $isPetugasUjian = in_array($userRole, ['proktor', 'pengawas', 'korektor'], true);
     @endphp
     <link rel="icon" type="image/png" href="{{ $logoUrl }}">
 
@@ -41,7 +41,7 @@
             border-color: #2563eb;
         }
 
-        /* Spinner Berwarna Gradasi (Biru - Indigo - Emerald) */
+        /* Spinner Berwarna Gradasi */
         .color-spinner {
             width: 48px;
             height: 48px;
@@ -102,7 +102,7 @@
     <!-- Top Loading Progress Bar -->
     <div id="topProgressBar" class="fixed top-0 left-0 right-0 h-1 top-loader-bar z-50 hidden"></div>
 
-    <!-- Global Page Transition Color Spinner Overlay (Flat Soft Gray & Biru) -->
+    <!-- Global Page Transition Color Spinner Overlay -->
     <div id="globalPageLoader"
         class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 transition-opacity">
         <div class="bg-slate-100 border border-slate-300 rounded-md px-6 py-5 flex flex-col items-center gap-3">
@@ -113,11 +113,11 @@
 
     <div class="flex h-screen overflow-hidden relative">
 
-        <!-- SIDEBAR TERPADU ADMIN & PETUGAS UJIAN (FLAT SOFT WHITE/SLATE & BIRU) -->
+        <!-- SIDEBAR TERPADU ADMIN & PETUGAS UJIAN -->
         <aside id="sidebar"
             class="fixed inset-y-0 left-0 w-64 bg-slate-100 text-slate-700 flex flex-col border-r border-slate-300 z-30 transform -translate-x-full md:translate-x-0 md:static transition-transform duration-300 ease-in-out h-full shrink-0">
 
-            <!-- Header Sidebar: Info Sekolah (Biru Cerah dengan Bayangan Bawah) -->
+            <!-- Header Sidebar: Info Sekolah -->
             <div
                 class="h-16 flex items-center justify-between bg-blue-600 px-4 border-b border-blue-700 shadow-md relative z-10 shrink-0">
                 <div class="flex items-center space-x-3 overflow-hidden">
@@ -248,21 +248,22 @@
                         <span>Bank Paket Soal</span>
                     </a>
 
-                    @if(Route::has('admin.jurnal.index'))
-                        <a href="{{ route('admin.jurnal.index') }}"
-                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.jurnal.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
-                            <i
-                                class="fa-solid fa-book-journal-whills w-5 text-center {{ request()->routeIs('admin.jurnal.*') ? 'text-white' : 'text-indigo-600' }}"></i>
-                            <span>Jurnal Mengajar</span>
-                        </a>
-                    @endif
-
                     @if(Route::has('admin.absensi.index'))
                         <a href="{{ route('admin.absensi.index') }}"
                             class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.absensi.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                             <i
                                 class="fa-solid fa-calendar-check w-5 text-center {{ request()->routeIs('admin.absensi.*') ? 'text-white' : 'text-sky-600' }}"></i>
                             <span>Absensi Pembelajaran</span>
+                        </a>
+                    @endif
+
+                    <!-- Berita & Pengumuman Siswa -->
+                    @if(Route::has('admin.berita.index') && $userRole !== 'guru')
+                        <a href="{{ route('admin.berita.index') }}"
+                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.berita.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                            <i
+                                class="fa-solid fa-newspaper w-5 text-center {{ request()->routeIs('admin.berita.*') ? 'text-white' : 'text-amber-600' }}"></i>
+                            <span>Berita &amp; Pengumuman</span>
                         </a>
                     @endif
 
@@ -273,8 +274,35 @@
                             class="fa-solid fa-clipboard-check w-5 text-center {{ request()->routeIs('admin.ujian.rekap*', 'admin.ujian.hasil*') ? 'text-white' : 'text-emerald-600' }}"></i>
                         <span>Rekap &amp; Hasil Belajar</span>
                     </a>
-                @endif
+                @else
+                    <!-- Menu Ringkas untuk Petugas Ujian (Proktor / Pengawas / Korektor) -->
+                    <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Panel Petugas</p>
 
+                    <a href="{{ Route::has('admin.dashboard') ? route('admin.dashboard') : url('/admin/dashboard') }}"
+                        class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.dashboard') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                        <i
+                            class="fa-solid fa-chart-pie w-5 text-center {{ request()->routeIs('admin.dashboard') ? 'text-white' : 'text-blue-600' }}"></i>
+                        <span>Dashboard Petugas</span>
+                    </a>
+
+                    @if(Route::has('admin.ujian.index'))
+                        <a href="{{ route('admin.ujian.index') }}"
+                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.ujian.index', 'admin.ujian.monitoring*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                            <i
+                                class="fa-solid fa-desktop w-5 text-center {{ request()->routeIs('admin.ujian.index', 'admin.ujian.monitoring*') ? 'text-white' : 'text-indigo-600' }}"></i>
+                            <span>Monitoring Ujian</span>
+                        </a>
+                    @endif
+
+                    @if(Route::has('admin.token.index'))
+                        <a href="{{ route('admin.token.index') }}"
+                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.token.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                            <i
+                                class="fa-solid fa-key w-5 text-center {{ request()->routeIs('admin.token.*') ? 'text-white' : 'text-amber-600' }}"></i>
+                            <span>Token Ujian</span>
+                        </a>
+                    @endif
+                @endif
             </div>
 
             <!-- Footer Sidebar (Tombol Logout) -->
@@ -291,14 +319,14 @@
 
         </aside>
 
-        <!-- Sidebar Overlay (Mobile - Flat) -->
+        <!-- Sidebar Overlay (Mobile) -->
         <div id="sidebar-overlay" onclick="toggleSidebar()"
             class="fixed inset-0 bg-slate-900/40 z-20 hidden md:hidden transition-opacity"></div>
 
         <!-- MAIN CONTENT AREA -->
         <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
 
-            <!-- Navbar Top (Flat Soft Slate & Biru - Tanpa Shadow) -->
+            <!-- Navbar Top -->
             <header
                 class="h-16 bg-slate-100 border-b border-slate-300 flex items-center justify-between px-4 sm:px-6 z-10 shrink-0">
                 <div class="flex items-center space-x-3">
@@ -320,9 +348,14 @@
                             @endif
                         </span>
                         <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 hidden sm:inline"></i>
-                        <span class="text-slate-800 font-semibold truncate">@yield('page_title', 'Dashboard LMS')</span>
+                        <span class="text-slate-800 font-semibold truncate">
+                            @hasSection('header')
+                                @yield('header')
+                            @else
+                                @yield('page_title', 'Dashboard LMS')
+                            @endif
+                        </span>
                     </div>
-
                 </div>
 
                 <!-- User Info & Indikator Tahun Ajaran -->
@@ -363,10 +396,9 @@
     </div>
 
     @if(Auth::check() && Auth::user()->wajib_ganti_sandi)
-        <!-- MODAL GANTI SANDI BAWAAN (FLAT SOFT SLATE & BIRU) -->
+        <!-- MODAL GANTI SANDI BAWAAN -->
         <div id="modalGantiSandi" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
             <div class="bg-slate-100 w-full max-w-md rounded-md border border-slate-300 overflow-hidden">
-                <!-- Header Modal -->
                 <div class="bg-blue-600 px-6 py-4 text-white flex items-center gap-3 border-b border-blue-700">
                     <div class="w-10 h-10 rounded-md bg-blue-700 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-shield-halved text-lg"></i>
@@ -378,7 +410,6 @@
                     </div>
                 </div>
 
-                <!-- Form Ganti Sandi -->
                 <form
                     action="{{ Route::has('admin.ganti-sandi-awal') ? route('admin.ganti-sandi-awal') : url('/admin/ganti-sandi-awal') }}"
                     method="POST" class="p-6 space-y-4" onsubmit="showPageLoader('Menyimpan sandi baru...')">
@@ -443,16 +474,14 @@
             }
         }
 
-        // Aktifkan spinner berwarna saat berpindah menu sidebar
         document.querySelectorAll('.nav-link-loader').forEach(link => {
-            link.addEventListener('click', function (e) {
+            link.addEventListener('click', function () {
                 const href = this.getAttribute('href');
                 if (!href || href === '#' || href.startsWith('javascript:') || this.target === '_blank') return;
                 showPageLoader('Membuka ' + this.textContent.trim() + '...');
             });
         });
 
-        // Aktifkan spinner saat form disubmit
         document.querySelectorAll('main form').forEach(form => {
             form.addEventListener('submit', function () {
                 if (this.dataset.noLoader === 'true') return;
@@ -460,10 +489,8 @@
             });
         });
 
-        // Pastikan spinner otomatis hilang jika pengguna menekan tombol Back browser
         window.addEventListener('pageshow', () => hidePageLoader());
 
-        // 1. Buka / Tutup Sidebar (Mobile)
         function toggleSidebar() {
             if (sidebar.classList.contains('-translate-x-full')) {
                 sidebar.classList.remove('-translate-x-full');
@@ -474,7 +501,6 @@
             }
         }
 
-        // 2. Pop-up Pilih Kelas untuk Cetak Kartu Massal
         function pilihKelasCetak() {
             Swal.fire({
                 title: 'Cetak Kartu Ujian',
@@ -493,7 +519,6 @@
             });
         }
 
-        // 3. Resizing handler untuk responsivitas layar desktop
         window.addEventListener('resize', () => {
             if (window.innerWidth >= 768) {
                 sidebar.classList.remove('-translate-x-full');
@@ -503,7 +528,6 @@
             }
         });
 
-        // 4. Alert Flash Notification (SweetAlert2)
         @if(session('success'))
             Swal.fire({
                 icon: 'success',
@@ -519,6 +543,14 @@
                 icon: 'error',
                 title: 'Oops...',
                 text: @json(session('error'))
+            });
+        @endif
+
+        @if($errors->any())
+            Swal.fire({
+                icon: 'warning',
+                title: 'Periksa Input',
+                text: @json($errors->first())
             });
         @endif
     </script>
