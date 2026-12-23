@@ -209,9 +209,14 @@ class DashboardController extends Controller
             $mapelIdsKelas
         );
 
+        // Jika ID tidak ada di koleksi atau kosong, fallback ke materi pertama yang terbuka
         $selectedMateri = !empty($id)
-            ? $semuaMateriKelas->firstWhere('id', (int) $id)
+            ? ($semuaMateriKelas->firstWhere('id', (int) $id)
+                ?? $semuaMateriKelas->firstWhere(fn($m) => ($m->is_unlocked ?? false) && !($m->is_completed ?? false))
+                ?? $semuaMateriKelas->firstWhere(fn($m) => $m->is_unlocked ?? false)
+                ?? $semuaMateriKelas->first())
             : ($semuaMateriKelas->firstWhere(fn($m) => ($m->is_unlocked ?? false) && !($m->is_completed ?? false))
+                ?? $semuaMateriKelas->firstWhere(fn($m) => $m->is_unlocked ?? false)
                 ?? $semuaMateriKelas->first());
 
         if (!$selectedMateri) {
@@ -452,7 +457,10 @@ class DashboardController extends Controller
         }
 
         if (!empty($sekolahId) && Schema::hasColumn('materis', 'sekolah_id')) {
-            $materiQuery->where('sekolah_id', $sekolahId);
+            $materiQuery->where(function ($q) use ($sekolahId) {
+                $q->where('sekolah_id', $sekolahId)
+                    ->orWhereNull('sekolah_id');
+            });
         }
 
         if (Schema::hasColumn('materis', 'kelas_id')) {

@@ -56,6 +56,7 @@ use App\Http\Controllers\Guru\GuruRamadhanController;
 use App\Http\Controllers\Siswa\AuthController as SiswaAuthController;
 use App\Http\Controllers\Siswa\DashboardController as SiswaDashboardController;
 use App\Http\Controllers\Siswa\MateriTugasController;
+use App\Http\Controllers\Siswa\NotifikasiController as SiswaNotifikasiController;
 use App\Http\Controllers\Siswa\PostTestController as SiswaPostTestController;
 use App\Http\Controllers\Siswa\SiswaLkpdController;
 use App\Http\Controllers\Siswa\JurnalRamadhanController;
@@ -309,6 +310,12 @@ Route::prefix('siswa')->name('siswa.')->group(function () {
         // Jurnal & Kegiatan Ramadhan Siswa
         Route::get('/ramadhan', [JurnalRamadhanController::class, 'index'])->name('ramadhan.index');
         Route::post('/ramadhan', [JurnalRamadhanController::class, 'store'])->name('ramadhan.store');
+
+        // Notifikasi Siswa (Pengumuman, Tugas, Materi, Post-Test, Nilai)
+        Route::get('/notifikasi', [SiswaNotifikasiController::class, 'index'])->name('notifikasi.index');
+        Route::get('/notifikasi/buka', [SiswaNotifikasiController::class, 'open'])->name('notifikasi.open');
+        Route::post('/notifikasi/baca', [SiswaNotifikasiController::class, 'markRead'])->name('notifikasi.baca');
+        Route::post('/notifikasi/baca-semua', [SiswaNotifikasiController::class, 'markAllRead'])->name('notifikasi.baca-semua');
     });
 });
 

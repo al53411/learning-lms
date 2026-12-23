@@ -64,10 +64,13 @@
                 </span>
             </div>
 
-            <div class="flex items-center gap-2 text-xs bg-emerald-900/90 border border-emerald-700 px-3 py-1.5 rounded-xl text-emerald-50">
-                <i class="fa-solid fa-user-graduate text-amber-300"></i>
-                <span class="font-bold truncate max-w-[120px] sm:max-w-none">{{ $namaSiswa }}</span>
-                <span class="hidden sm:inline text-emerald-300">({{ $namaKelas }})</span>
+            <div class="flex items-center gap-2">
+                @include('partials.siswa-notifikasi-bell', ['bellTheme' => 'dark'])
+                <div class="flex items-center gap-2 text-xs bg-emerald-900/90 border border-emerald-700 px-3 py-1.5 rounded-xl text-emerald-50">
+                    <i class="fa-solid fa-user-graduate text-amber-300"></i>
+                    <span class="font-bold truncate max-w-[120px] sm:max-w-none">{{ $namaSiswa }}</span>
+                    <span class="hidden sm:inline text-emerald-300">({{ $namaKelas }})</span>
+                </div>
             </div>
         </div>
     </header>

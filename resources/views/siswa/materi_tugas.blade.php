@@ -41,6 +41,7 @@
             </div>
 
             <div class="flex items-center gap-2">
+                @include('partials.siswa-notifikasi-bell')
                 <button type="button" onclick="bukaPopupPanduan()"
                     class="px-3 py-1.5 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-600 hover:text-white border border-blue-200 rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer">
                     <i class="fa-solid fa-circle-question"></i>

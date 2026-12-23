@@ -98,31 +98,40 @@
     $daftarModul     = $daftarModulMapel ?? collect([$selectedMateri]);
 @endphp
 
-<body class="bg-[#F8FAFC] min-h-screen flex flex-col antialiased text-slate-800">
+<body class="bg-[#F8FAFC] min-h-screen flex flex-col antialiased text-slate-800 overflow-x-hidden">
 
-    <!-- TOP BAR MINIMALIS -->
-    <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 sticky top-0 z-40">
-        <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
+    <!-- TOP BAR (RAPI 1 BARIS DI HP & DESKTOP) -->
+    <header class="bg-white border-b border-slate-200 px-3 sm:px-6 py-2.5 sm:py-3 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+            <!-- Kiri: Tombol Kembali & Nama Sekolah/Judul -->
+            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                 <a href="{{ route('siswa.dashboard') }}"
-                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+                    class="w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition inline-flex items-center justify-center gap-2 shrink-0"
+                    title="Kembali ke Dashboard">
                     <i class="fa-solid fa-arrow-left text-slate-500"></i>
-                    <span>Kembali ke Dashboard</span>
+                    <span class="hidden sm:inline">Dashboard</span>
                 </a>
-                <span class="hidden sm:inline text-xs text-slate-400">|</span>
-                <span class="hidden sm:inline text-xs font-bold text-slate-600">{{ $namaSekolah }}</span>
+                <span class="hidden sm:inline text-slate-300">|</span>
+                <span class="text-xs sm:text-sm font-extrabold text-slate-800 whitespace-nowrap truncate max-w-[140px] sm:max-w-[260px] md:max-w-md">
+                    Modul {{ $nomorModul }}
+                </span>
             </div>
 
-            <div class="flex items-center gap-2">
+            <!-- Kanan: Notif, Panduan, & Nama Siswa Ringkas -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                @include('partials.siswa-notifikasi-bell')
+
                 <button type="button" onclick="bukaPopupPanduan()"
-                    class="px-3 py-1.5 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-600 hover:text-white border border-blue-200 rounded-lg transition inline-flex items-center gap-1.5 cursor-pointer">
+                    class="w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-600 hover:text-white border border-blue-200 rounded-xl transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    title="Cara Mengerjakan">
                     <i class="fa-solid fa-circle-question"></i>
                     <span class="hidden sm:inline">Cara Mengerjakan</span>
                 </button>
-                <div class="hidden md:flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
-                    <i class="fa-solid fa-user-graduate text-blue-600"></i>
-                    <span class="font-semibold">{{ $namaSiswa }}</span>
-                    <span class="text-slate-400">({{ $namaKelas }})</span>
+
+                <div class="flex items-center gap-1.5 sm:gap-2 text-xs bg-slate-50 border border-slate-200 px-2.5 sm:px-3 py-1.5 rounded-xl max-w-[110px] sm:max-w-[200px] md:max-w-none">
+                    <i class="fa-solid fa-user-graduate text-blue-600 shrink-0"></i>
+                    <span class="font-bold text-slate-800 truncate">{{ $namaSiswa }}</span>
+                    <span class="hidden md:inline text-slate-400 shrink-0">({{ $namaKelas }})</span>
                 </div>
             </div>
         </div>
@@ -130,7 +139,7 @@
 
     <!-- TOAST NOTIFIKASI PROGRES / KUNCI MATERI -->
     <div id="toastMateriNotif"
-        class="fixed top-16 right-4 left-4 sm:left-auto sm:w-96 z-50 hidden transition-all duration-300 transform -translate-y-2 opacity-0">
+        class="fixed top-16 right-3.5 left-3.5 sm:left-auto sm:right-4 sm:w-96 z-50 hidden transition-all duration-300 transform -translate-y-2 opacity-0">
         <div id="toastMateriBox"
             class="p-3.5 rounded-xl border shadow-lg text-xs font-semibold flex items-start gap-2.5 bg-amber-50 border-amber-300 text-amber-900">
             <i id="toastMateriIcon" class="fa-solid fa-lock text-amber-600 text-sm mt-0.5 shrink-0"></i>
@@ -142,51 +151,51 @@
     </div>
 
     <!-- KONTEN UTAMA 2 KOLOM (GAYA RUANG BELAJAR / PMM) -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 md:py-8">
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6 md:py-8">
 
         @if (session('error'))
-            <div class="mb-5 p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold flex items-center gap-2.5">
-                <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
+            <div class="mb-4 sm:mb-5 p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold flex items-center gap-2.5">
+                <i class="fa-solid fa-triangle-exclamation text-rose-600 shrink-0"></i>
                 <span>{{ session('error') }}</span>
             </div>
         @endif
 
         @if (session('success'))
-            <div class="mb-5 p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-2.5">
-                <i class="fa-solid fa-circle-check text-emerald-600"></i>
+            <div class="mb-4 sm:mb-5 p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-2.5">
+                <i class="fa-solid fa-circle-check text-emerald-600 shrink-0"></i>
                 <span>{{ session('success') }}</span>
             </div>
         @endif
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
 
             <!-- ============================================================== -->
             <!-- KOLOM KIRI (4 Kolom): TOPIK, YANG AKAN DIPELAJARI & LIST MODUL -->
             <!-- ============================================================== -->
-            <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5 shadow-2xs">
+            <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-2xs">
                 <!-- Label & Judul Topik -->
-                <div class="space-y-1.5">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                <div class="space-y-1">
+                    <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
                         TOPIK
                     </span>
-                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+                    <h1 class="text-base sm:text-xl font-extrabold text-slate-900 leading-snug">
                         {{ $namaMapel }} - {{ $namaKelas }}
                     </h1>
                 </div>
 
-                <!-- Yang akan dipelajari (Dinamis dari Tujuan / Ringkasan Singkat Guru) -->
-                <div class="space-y-2">
+                <!-- Yang akan dipelajari -->
+                <div class="space-y-1.5 sm:space-y-2">
                     <h2 class="text-xs font-extrabold text-slate-800">
                         Yang akan dipelajari
                     </h2>
                     @if ($daftarTujuan->isNotEmpty())
-                        <ul class="list-disc pl-4 space-y-1.5 text-xs text-slate-600 leading-relaxed">
+                        <ul class="list-disc pl-4 space-y-1 text-xs text-slate-600 leading-relaxed">
                             @foreach ($daftarTujuan as $poinTujuan)
                                 <li>{{ $poinTujuan }}</li>
                             @endforeach
                         </ul>
                     @else
-                        <ul class="list-disc pl-4 space-y-1.5 text-xs text-slate-600 leading-relaxed">
+                        <ul class="list-disc pl-4 space-y-1 text-xs text-slate-600 leading-relaxed">
                             <li>Memahami konsep dasar dan materi inti pada topik <strong>{{ $judulModul }}</strong>.</li>
                         </ul>
                     @endif
@@ -218,7 +227,7 @@
 
                             @if ($unlocked)
                                 <a href="{{ route('siswa.modul.show', $item->id) }}"
-                                    class="block p-4 rounded-xl border transition {{ $isCurrent ? 'border-blue-500 bg-[#F0F7FF]' : ($completed ? 'border-emerald-200 bg-emerald-50/30 hover:bg-emerald-50/60' : 'border-slate-200 bg-white hover:border-blue-300') }}">
+                                    class="block p-3.5 sm:p-4 rounded-xl border transition {{ $isCurrent ? 'border-blue-500 bg-[#F0F7FF]' : ($completed ? 'border-emerald-200 bg-emerald-50/30 hover:bg-emerald-50/60' : 'border-slate-200 bg-white hover:border-blue-300') }}">
                                     <div class="flex items-start gap-3">
                                         <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 mt-0.5
                                             {{ $completed ? 'bg-emerald-600 text-white' : ($isCurrent ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700') }}">
@@ -229,17 +238,17 @@
                                             @endif
                                         </span>
 
-                                        <div class="min-w-0 flex-1 space-y-2">
+                                        <div class="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
                                             <div>
                                                 <span class="text-[11px] font-medium text-slate-500 block">
                                                     Modul {{ $item->nomor_urut }}
                                                 </span>
-                                                <h3 class="text-xs sm:text-sm font-bold text-slate-900 leading-snug mt-0.5">
+                                                <h3 class="text-xs sm:text-sm font-bold text-slate-900 leading-snug mt-0.5 break-words">
                                                     {{ $item->judul ?? $item->nama_materi }}
                                                 </h3>
                                             </div>
 
-                                            <div class="flex items-center gap-3 text-[11px] text-slate-500">
+                                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
                                                 <span><i class="fa-regular fa-clock mr-1"></i> 15 menit</span>
                                                 <span><i class="fa-solid fa-book-open mr-1"></i> {{ $jmlItemSub }} materi</span>
                                             </div>
@@ -265,7 +274,7 @@
                             @else
                                 <div role="button" tabindex="0"
                                     onclick="tampilkanNotifMateriAwal('Selesaikan materi awal dulu sebelum melanjutkan ke modul berikutnya!')"
-                                    class="p-4 rounded-xl border border-slate-200 bg-slate-50 opacity-75 cursor-not-allowed hover:border-amber-300 transition">
+                                    class="p-3.5 sm:p-4 rounded-xl border border-slate-200 bg-slate-50 opacity-75 cursor-not-allowed hover:border-amber-300 transition">
                                     <div class="flex items-start gap-3">
                                         <span class="w-6 h-6 rounded-full bg-slate-300 text-slate-600 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                                             <i class="fa-solid fa-lock"></i>
@@ -274,7 +283,7 @@
                                             <span class="text-[11px] font-medium text-slate-400 block">
                                                 Modul {{ $item->nomor_urut }}
                                             </span>
-                                            <h3 class="text-xs sm:text-sm font-bold text-slate-600 leading-snug">
+                                            <h3 class="text-xs sm:text-sm font-bold text-slate-600 leading-snug break-words">
                                                 {{ $item->judul ?? $item->nama_materi }}
                                             </h3>
                                             <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold">
@@ -292,22 +301,22 @@
             <!-- ============================================================== -->
             <!-- KOLOM KANAN (8 Kolom): HEADER MODUL + DAFTAR MATERI + POST TEST -->
             <!-- ============================================================== -->
-            <div class="lg:col-span-8 space-y-5">
+            <div class="lg:col-span-8 space-y-4 sm:space-y-5 min-w-0">
 
                 <!-- KARTU 1: HEADER DETAIL MODUL -->
-                <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4 shadow-2xs">
+                <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-3.5 sm:space-y-4 shadow-2xs">
                     <div class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">
                                 MODUL {{ $nomorModul }}
                             </span>
                             <span id="badgeProgresHeader"
-                                class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $isCompleted ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-50 text-blue-700 border border-blue-200' }}">
+                                class="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold {{ $isCompleted ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-50 text-blue-700 border border-blue-200' }}">
                                 {{ $isCompleted ? '100% Selesai' : 'Progres: 0%' }}
                             </span>
                         </div>
 
-                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+                        <h2 class="text-base sm:text-xl font-extrabold text-slate-900 leading-snug break-words">
                             {{ $judulModul }}
                         </h2>
                     </div>
@@ -317,18 +326,18 @@
                         <div class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-[11px] font-bold shrink-0">
                             <i class="fa-solid fa-chalkboard-user"></i>
                         </div>
-                        <span>Disusun oleh <strong>{{ $namaGuru }}</strong> • {{ $namaSekolah }}</span>
+                        <span class="leading-snug">Disusun oleh <strong>{{ $namaGuru }}</strong> • {{ $namaSekolah }}</span>
                     </div>
 
                     <!-- Tombol Baca Detail Modul & Progress Bar -->
-                    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                         <button type="button" onclick="toggleDetailModul()"
-                            class="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition inline-flex items-center gap-1.5">
+                            class="self-start px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition inline-flex items-center gap-1.5 shrink-0">
                             <i class="fa-solid fa-circle-info text-slate-500"></i>
                             <span id="labelBtnDetailModul">Baca detail modul</span>
                         </button>
 
-                        <div class="flex items-center gap-2.5 flex-1 max-w-xs ml-auto">
+                        <div class="flex items-center gap-2.5 w-full sm:flex-1 sm:max-w-xs sm:ml-auto">
                             <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                                 <div id="barProgresModul"
                                     class="h-full {{ $isCompleted ? 'bg-emerald-500' : 'bg-blue-600' }} rounded-full transition-all duration-300"
@@ -341,18 +350,18 @@
                     </div>
 
                     <!-- Box Detail Modul (Bisa dibuka/tutup) -->
-                    <div id="boxDetailModul" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5 leading-relaxed">
+                    <div id="boxDetailModul" class="hidden p-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5 leading-relaxed">
                         <p class="font-bold text-slate-800">Deskripsi &amp; Tujuan Pembelajaran Modul:</p>
                         <p>{{ $tujuanRaw !== '' ? $tujuanRaw : 'Modul ini memuat rangkaian materi pembelajaran interaktif untuk membantu siswa memahami konsep secara bertahap sebelum mengerjakan latihan evaluasi.' }}</p>
                     </div>
                 </section>
 
                 <!-- KARTU 2: DAFTAR MATERI (ACCORDION INTERAKTIF) & POST TEST -->
-                <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-6 shadow-2xs">
+                <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-5 sm:space-y-6 shadow-2xs">
 
                     <!-- Daftar Materi -->
                     <div class="space-y-3">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                             <h3 class="text-sm font-extrabold text-slate-900">
                                 Daftar Materi
                             </h3>
@@ -373,8 +382,8 @@
                                     class="rounded-xl border {{ $isLockedSub ? 'border-slate-200 bg-slate-50/80 opacity-80' : 'border-slate-200 bg-white' }} overflow-hidden transition">
                                     <!-- Header Accordion Materi -->
                                     <button type="button" onclick="handleKlikSubMateri('{{ $sub['key'] }}', 'panel-materi-{{ $sub['key'] }}', 'chevron-{{ $sub['key'] }}')"
-                                        class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition cursor-pointer">
-                                        <div class="flex items-center gap-3 min-w-0">
+                                        class="w-full px-3.5 sm:px-4 py-3 sm:py-3.5 flex items-center justify-between gap-2.5 sm:gap-3 text-left hover:bg-slate-50 transition cursor-pointer">
+                                        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                                             <span id="check-icon-{{ $sub['key'] }}"
                                                 class="w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 transition
                                                 {{ $isCompleted ? 'bg-emerald-500 text-white' : ($isLockedSub ? 'bg-slate-200 text-slate-500' : 'bg-slate-300 text-white') }}">
@@ -407,28 +416,30 @@
 
                                     <!-- Konten Accordion Materi -->
                                     <div id="panel-materi-{{ $sub['key'] }}"
-                                        class="{{ $isFirstOpen ? '' : 'hidden' }} px-4 pb-4 pt-2 border-t border-slate-100 bg-slate-50/50 space-y-3">
+                                        class="{{ $isFirstOpen ? '' : 'hidden' }} px-3.5 sm:px-4 pb-4 pt-2.5 border-t border-slate-100 bg-slate-50/50 space-y-3">
 
                                         @if ($sub['key'] === 'video')
                                             @if (!$isCompleted)
                                                 <div id="infoWajibVideo"
-                                                    class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs font-medium flex items-center gap-2">
-                                                    <i class="fa-solid fa-circle-play text-blue-600 shrink-0"></i>
-                                                    <span>Tonton video materi awal ini <strong>sampai selesai</strong> (tidak dapat di-skip) untuk membuka materi lainnya dan halaman selanjutnya.</span>
+                                                    class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-[11px] sm:text-xs font-medium flex items-start sm:items-center gap-2">
+                                                    <i class="fa-solid fa-circle-play text-blue-600 shrink-0 mt-0.5 sm:mt-0"></i>
+                                                    <span class="leading-relaxed">Tonton video materi awal ini <strong>sampai selesai (tidak dapat di-skip maju)</strong> untuk membuka materi lainnya.</span>
                                                 </div>
                                             @endif
                                             @if ($embedUrl !== '')
                                                 @php
-                                                    $ytSrc = (!$isCompleted && !str_contains($embedUrl, 'disablekb='))
-                                                        ? $embedUrl . (str_contains($embedUrl, '?') ? '&' : '?') . 'disablekb=1'
-                                                        : $embedUrl;
+                                                    $ytParams = [];
+                                                    if (!str_contains($embedUrl, 'enablejsapi=')) $ytParams[] = 'enablejsapi=1';
+                                                    if (!str_contains($embedUrl, 'rel=')) $ytParams[] = 'rel=0';
+                                                    if (!$isCompleted && !str_contains($embedUrl, 'disablekb=')) $ytParams[] = 'disablekb=1';
+                                                    $ytSrc = $embedUrl . (count($ytParams) ? (str_contains($embedUrl, '?') ? '&' : '?') . implode('&', $ytParams) : '');
                                                 @endphp
-                                                <div class="flex items-center justify-between">
-                                                    <span class="text-[11px] font-bold text-slate-600">
-                                                        <i class="fa-brands fa-youtube text-rose-600 mr-1"></i> Pemutar Video Dalam Halaman
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <span class="text-[11px] font-bold text-slate-600 truncate">
+                                                        <i class="fa-brands fa-youtube text-rose-600 mr-1"></i> Pemutar Video
                                                     </span>
                                                     <button type="button" onclick="bukaLayarPenuh('boxVideoModul')"
-                                                        class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold cursor-pointer">
+                                                        class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold cursor-pointer shrink-0">
                                                         <i class="fa-solid fa-expand mr-1"></i> Layar Penuh
                                                     </button>
                                                 </div>
@@ -450,7 +461,7 @@
 
                                         @if ($sub['key'] === 'dokumen')
                                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                                <span class="text-[11px] font-bold text-slate-700 truncate">
+                                                <span class="text-[11px] font-bold text-slate-700 truncate max-w-[200px] sm:max-w-none">
                                                     <i class="fa-solid fa-file-pdf text-rose-600 mr-1"></i> {{ $docName }}
                                                 </span>
                                                 <div class="flex items-center gap-2">
@@ -469,10 +480,10 @@
 
                                             @if ($isImage)
                                                 <div id="boxDokumenModul" class="bg-white p-2 rounded-xl border border-slate-200 flex justify-center">
-                                                    <img src="{{ $docUrl }}" alt="Lampiran Materi" class="max-h-[500px] w-auto object-contain rounded">
+                                                    <img src="{{ $docUrl }}" alt="Lampiran Materi" class="max-h-[460px] w-auto object-contain rounded">
                                                 </div>
                                             @elseif ($isPdf)
-                                                <div id="boxDokumenModul" class="w-full h-[540px] rounded-xl overflow-y-auto border border-slate-300 bg-slate-200 p-3 space-y-3">
+                                                <div id="boxDokumenModul" class="w-full h-[420px] sm:h-[540px] rounded-xl overflow-y-auto border border-slate-300 bg-slate-200 p-2.5 sm:p-3 space-y-3">
                                                     <div id="pdfLoadingStatus" class="py-12 text-center text-xs text-slate-600 space-y-2">
                                                         <i class="fa-solid fa-spinner fa-spin text-xl text-blue-600"></i>
                                                         <p class="font-semibold">Memuat halaman dokumen PDF...</p>
@@ -490,7 +501,7 @@
                                         @endif
 
                                         @if ($sub['key'] === 'ringkasan')
-                                            <div class="p-4 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">{{ $kontenTeks !== '' ? $kontenTeks : ($tujuanRaw !== '' ? $tujuanRaw : 'Silakan pelajari bahan ajar dan video pada modul ini dengan saksama.') }}</div>
+                                            <div class="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">{{ $kontenTeks !== '' ? $kontenTeks : ($tujuanRaw !== '' ? $tujuanRaw : 'Silakan pelajari bahan ajar dan video pada modul ini dengan saksama.') }}</div>
                                         @endif
 
                                         @if (!$isCompleted)
@@ -498,14 +509,14 @@
                                                 @if ($sub['key'] === 'video')
                                                     <button type="button" id="btnSelesaiSub-video" disabled
                                                         onclick="handleKlikBtnVideo(this)"
-                                                        class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-500 border border-slate-300 text-[11px] font-bold transition cursor-not-allowed inline-flex items-center gap-1.5">
+                                                        class="w-full sm:w-auto px-3.5 py-2 rounded-lg bg-slate-200 text-slate-500 border border-slate-300 text-[11px] font-bold transition cursor-not-allowed inline-flex items-center justify-center gap-1.5">
                                                         <i class="fa-solid fa-lock"></i>
                                                         <span id="labelBtnVideo">Tonton Video Sampai Selesai (0%)</span>
                                                     </button>
                                                 @else
                                                     <button type="button" id="btnSelesaiSub-{{ $sub['key'] }}"
                                                         onclick="tandaiSubMateriSelesai('{{ $sub['key'] }}', this)"
-                                                        class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1.5">
+                                                        class="w-full sm:w-auto px-3.5 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5">
                                                         <i class="fa-solid fa-check"></i> Tandai Bagian Ini Sudah Dibaca
                                                     </button>
                                                 @endif
@@ -525,18 +536,18 @@
 
                         <div id="cardPostTest" onclick="handleKlikPostTestCard(event)"
                             class="rounded-xl border border-slate-200 overflow-hidden bg-white">
-                            <div class="p-4 flex items-center justify-between gap-3">
-                                <div class="flex items-center gap-3">
+                            <div class="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="flex items-start sm:items-center gap-3 min-w-0">
                                     <span id="iconPostTest"
-                                        class="w-7 h-7 rounded-full flex items-center justify-center text-xs shrink-0
+                                        class="w-7 h-7 rounded-full flex items-center justify-center text-xs shrink-0 mt-0.5 sm:mt-0
                                         {{ $isCompleted ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-white' }}">
                                         <i class="fa-solid fa-check text-[11px]"></i>
                                     </span>
-                                    <div>
-                                        <h4 class="text-xs sm:text-sm font-bold text-slate-800">
+                                    <div class="min-w-0">
+                                        <h4 class="text-xs sm:text-sm font-bold text-slate-800 leading-snug">
                                             Selesaikan Modul &amp; Lanjut Tahap Berikutnya
                                         </h4>
-                                        <p class="text-[11px] text-slate-500">
+                                        <p class="text-[11px] text-slate-500 mt-0.5">
                                             Evaluasi pemahaman modul dan buka kunci modul/tugas berikutnya
                                         </p>
                                     </div>
@@ -545,23 +556,23 @@
                                 @if ($isCompleted)
                                     @if (!empty($postTest) && Route::has('siswa.posttest.show'))
                                         <a href="{{ route('siswa.posttest.show', $selectedMateri->id) }}"
-                                            class="px-3.5 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition">
+                                            class="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 transition">
                                             <i class="fa-solid fa-circle-question"></i>
                                             <span>{{ !empty($postTestHasil) ? 'Hasil Post-Test (' . number_format((float) $postTestHasil->nilai, 0) . ')' : 'Kerjakan Post-Test' }}</span>
                                         </a>
                                     @else
                                         <a href="{{ route('siswa.dashboard') }}"
-                                            class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition">
+                                            class="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 transition">
                                             <span>Selesai</span>
                                             <i class="fa-solid fa-chevron-right text-[10px]"></i>
                                         </a>
                                     @endif
                                 @else
                                     <form id="formSelesaiModul" action="{{ route('siswa.materi.selesai', $selectedMateri->id) }}" method="POST"
-                                        onsubmit="return validasiSubmitSelesaiModul(event)" class="shrink-0">
+                                        onsubmit="return validasiSubmitSelesaiModul(event)" class="w-full sm:w-auto shrink-0">
                                         @csrf
                                         <button type="submit" id="btnSelesaiPostTest" disabled
-                                            class="px-3.5 py-2 rounded-lg bg-slate-200 text-slate-500 text-xs font-bold cursor-not-allowed inline-flex items-center gap-1.5 transition">
+                                            class="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-lg bg-slate-200 text-slate-500 text-xs font-bold cursor-not-allowed inline-flex items-center justify-center gap-1.5 transition">
                                             <span id="labelBtnPostTest">Terkunci (0%)</span>
                                             <i class="fa-solid fa-chevron-right text-[10px]"></i>
                                         </button>
@@ -571,12 +582,12 @@
 
                             <!-- Strip Kunci Bawah -->
                             <div id="stripKunciPostTest"
-                                class="px-4 py-2.5 {{ $isCompleted ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200/80 text-slate-600' }} text-[11px] font-medium flex items-center gap-2">
+                                class="px-3.5 sm:px-4 py-2.5 {{ $isCompleted ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200/80 text-slate-600' }} text-[11px] font-medium flex items-start sm:items-center gap-2">
                                 @if ($isCompleted)
-                                    <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                                    <i class="fa-solid fa-circle-check text-emerald-600 shrink-0 mt-0.5 sm:mt-0"></i>
                                     <span>Modul telah selesai 100%. Anda dapat melanjutkan ke modul berikutnya atau mengerjakan tugas kelas.</span>
                                 @else
-                                    <i class="fa-solid fa-lock text-slate-600"></i>
+                                    <i class="fa-solid fa-lock text-slate-600 shrink-0 mt-0.5 sm:mt-0"></i>
                                     <span id="teksKunciPostTest">Selesaikan materi awal terlebih dahulu, lalu pelajari dan tandai semua materi di atas selesai.</span>
                                 @endif
                             </div>
@@ -589,7 +600,7 @@
         </div>
     </main>
 
-    <footer class="py-4 text-center text-xs text-slate-500 border-t border-slate-200 bg-white mt-auto">
+    <footer class="py-4 px-4 text-center text-xs text-slate-500 border-t border-slate-200 bg-white mt-auto">
         &copy; {{ date('Y') }} Portal E-Learning - {{ $namaSekolah }}. All rights reserved.
     </footer>
 
@@ -736,19 +747,19 @@
             if (persenText) persenText.textContent = '100%';
             if (badgeHeader) {
                 badgeHeader.textContent = 'Siap Diselesaikan (100%)';
-                badgeHeader.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700';
+                badgeHeader.className = 'px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-100 text-emerald-700';
             }
 
             if (btn) {
                 btn.disabled = false;
-                btn.className = 'px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition shadow-xs';
+                btn.className = 'w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 transition shadow-xs';
             }
             if (label) {
                 label.textContent = 'Konfirmasi Selesai';
             }
             if (strip) {
-                strip.className = 'px-4 py-2.5 bg-blue-50 text-blue-800 text-[11px] font-semibold flex items-center gap-2';
-                strip.innerHTML = '<i class="fa-solid fa-lock-open text-blue-600"></i> <span>Materi telah dipelajari 100%! Klik tombol <strong>Konfirmasi Selesai</strong> di atas untuk melanjutkan.</span>';
+                strip.className = 'px-3.5 sm:px-4 py-2.5 bg-blue-50 text-blue-800 text-[11px] font-semibold flex items-start sm:items-center gap-2';
+                strip.innerHTML = '<i class="fa-solid fa-lock-open text-blue-600 shrink-0 mt-0.5 sm:mt-0"></i> <span>Materi telah dipelajari 100%! Klik tombol <strong>Konfirmasi Selesai</strong> di atas untuk melanjutkan.</span>';
             }
         }
 
@@ -770,7 +781,7 @@
             }
             if (btnEl) {
                 btnEl.disabled = true;
-                btnEl.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold inline-flex items-center gap-1.5';
+                btnEl.className = 'w-full sm:w-auto px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5';
                 btnEl.innerHTML = '<i class="fa-solid fa-circle-check"></i> Sudah Dipelajari';
             }
 
@@ -778,8 +789,8 @@
                 bukaKunciSubMateriLainnya();
                 const infoWajib = document.getElementById('infoWajibVideo');
                 if (infoWajib) {
-                    infoWajib.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2';
-                    infoWajib.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600 shrink-0"></i> <span>Video materi awal selesai! Materi lainnya sekarang sudah terbuka.</span>';
+                    infoWajib.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] sm:text-xs font-medium flex items-start sm:items-center gap-2';
+                    infoWajib.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600 shrink-0 mt-0.5 sm:mt-0"></i> <span>Video materi awal selesai! Materi lainnya sekarang sudah terbuka.</span>';
                 }
                 if (daftarKeyMateri.length > 1) {
                     tampilkanNotifMateriAwal('Materi awal selesai! Materi berikutnya sekarang sudah terbuka.', 'success');
@@ -835,11 +846,22 @@
             if (btnEl && btnEl.dataset.ready === 'true') {
                 tandaiSubMateriSelesai('video', btnEl);
             } else {
-                tampilkanNotifMateriAwal('Selesaikan menonton video materi awal terlebih dahulu!', 'warning');
+                tampilkanNotifMateriAwal('Selesaikan menonton video materi awal terlebih dahulu (tidak dapat di-skip)!', 'warning');
             }
         }
 
-        // Pelacakan tontonan video materi awal (YouTube IFrame API & Video Langsung)
+        // Format detik ke mm:ss
+        function formatWaktuVideo(detik) {
+            const s = Math.max(0, Math.floor(detik || 0));
+            const m = Math.floor(s / 60);
+            const r = s % 60;
+            return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+        }
+
+        // ==============================================================
+        // PELACAKAN ANTI-SKIP VIDEO (YOUTUBE IFRAME API & VIDEO LANGSUNG)
+        // Wajib tonton sampai selesai; jika di-skip maju otomatis ditarik balik
+        // ==============================================================
         (function () {
             if (sudahSelesaiAwal || !isVideoAwal) return;
 
@@ -848,82 +870,136 @@
             const ytIframe    = document.getElementById('ytPlayerIframe');
             const directVideo = document.getElementById('directVideoPlayer');
 
-            const defaultTargetDetik = 15;
-            let targetDetik = defaultTargetDetik;
-            let watchedDetik = 0;
-            let playInterval = null;
-            let ytApiReady = false;
+            let maxWatchedTime = 0;
+            let videoDuration  = 0;
+            let checkTimer     = null;
+            let lastWarnAt     = 0;
 
-            function updateVideoProgressUI() {
-                if (materiTerbacaSet.has('video')) return;
-                if (labelVideo) {
-                    labelVideo.textContent = `Menonton Video (${watchedDetik}/${targetDetik} dtk)`;
+            function ingatkanJanganSkip() {
+                const now = Date.now();
+                if (now - lastWarnAt > 3000) {
+                    lastWarnAt = now;
+                    tampilkanNotifMateriAwal('Video tidak dapat dipercepat atau di-skip maju. Tonton sampai selesai!', 'warning');
+                }
+            }
+
+            function updateProgressLabel(currentTime, duration) {
+                if (materiTerbacaSet.has('video') || !labelVideo) return;
+                if (duration > 0) {
+                    const persen = Math.min(100, Math.floor((maxWatchedTime / duration) * 100));
+                    labelVideo.textContent = `Menonton (${formatWaktuVideo(maxWatchedTime)} / ${formatWaktuVideo(duration)} • ${persen}%)`;
+                } else {
+                    labelVideo.textContent = `Menonton Video (${formatWaktuVideo(maxWatchedTime)})`;
                 }
             }
 
             function selesaikanVideoOtomatis() {
-                if (playInterval) {
-                    clearInterval(playInterval);
-                    playInterval = null;
+                if (checkTimer) {
+                    clearInterval(checkTimer);
+                    checkTimer = null;
                 }
                 if (!materiTerbacaSet.has('video')) {
                     tandaiSubMateriSelesai('video', btnVideo);
                 }
             }
 
-            function mulaiHitungTontonan() {
-                if (playInterval || materiTerbacaSet.has('video')) return;
-                playInterval = setInterval(() => {
-                    watchedDetik++;
-                    updateVideoProgressUI();
-                    if (watchedDetik >= targetDetik) {
-                        selesaikanVideoOtomatis();
-                    }
-                }, 1000);
-            }
-
-            function jedaHitungTontonan() {
-                if (playInterval) {
-                    clearInterval(playInterval);
-                    playInterval = null;
-                }
-            }
-
+            // 1. VIDEO LANGSUNG (MP4 / WEBM)
             if (directVideo) {
                 directVideo.addEventListener('loadedmetadata', () => {
                     if (directVideo.duration && isFinite(directVideo.duration)) {
-                        targetDetik = Math.min(defaultTargetDetik, Math.max(3, Math.floor(directVideo.duration * 0.8)));
-                        updateVideoProgressUI();
+                        videoDuration = directVideo.duration;
+                        updateProgressLabel(0, videoDuration);
                     }
                 });
-                directVideo.addEventListener('play', mulaiHitungTontonan);
-                directVideo.addEventListener('pause', jedaHitungTontonan);
+
+                directVideo.addEventListener('timeupdate', () => {
+                    if (materiTerbacaSet.has('video')) return;
+                    const curr = directVideo.currentTime || 0;
+                    if (curr > maxWatchedTime + 2.0) {
+                        directVideo.currentTime = maxWatchedTime;
+                        ingatkanJanganSkip();
+                        return;
+                    }
+                    if (curr > maxWatchedTime) maxWatchedTime = curr;
+                    if (videoDuration > 0) {
+                        updateProgressLabel(curr, videoDuration);
+                        if (maxWatchedTime >= videoDuration * 0.98) {
+                            selesaikanVideoOtomatis();
+                        }
+                    }
+                });
+
+                directVideo.addEventListener('seeking', () => {
+                    if (materiTerbacaSet.has('video')) return;
+                    if (directVideo.currentTime > maxWatchedTime + 1.5) {
+                        directVideo.currentTime = maxWatchedTime;
+                        ingatkanJanganSkip();
+                    }
+                });
+
                 directVideo.addEventListener('ended', selesaikanVideoOtomatis);
             }
 
+            // 2. YOUTUBE IFRAME API (ANTI-SKIP MAJU & WAJIB SAMPAI SELESAI)
             if (ytIframe) {
+                let ytPlayer = null;
+                let ytApiReady = false;
+
+                function mulaiMonitorYT() {
+                    if (checkTimer || !ytPlayer || materiTerbacaSet.has('video')) return;
+                    checkTimer = setInterval(() => {
+                        if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function' || materiTerbacaSet.has('video')) {
+                            clearInterval(checkTimer);
+                            checkTimer = null;
+                            return;
+                        }
+
+                        const curr = ytPlayer.getCurrentTime() || 0;
+                        const dur  = ytPlayer.getDuration() || 0;
+                        if (dur > 0) videoDuration = dur;
+
+                        // Jika melompat maju lebih dari 2.5 detik dari posisi terjauh -> tarik balik!
+                        if (curr > maxWatchedTime + 2.5) {
+                            ytPlayer.seekTo(maxWatchedTime, true);
+                            ingatkanJanganSkip();
+                            return;
+                        }
+
+                        if (curr > maxWatchedTime) maxWatchedTime = curr;
+                        updateProgressLabel(curr, videoDuration);
+
+                        // Selesai otomatis saat menonton >= 98% durasi
+                        if (videoDuration > 0 && maxWatchedTime >= videoDuration * 0.98) {
+                            selesaikanVideoOtomatis();
+                        }
+                    }, 500);
+                }
+
                 window.onYouTubeIframeAPIReady = function () {
-                    new YT.Player('ytPlayerIframe', {
+                    ytPlayer = new YT.Player('ytPlayerIframe', {
                         events: {
                             onReady: function (event) {
                                 ytApiReady = true;
                                 const dur = event.target.getDuration ? event.target.getDuration() : 0;
                                 if (dur > 0) {
-                                    targetDetik = Math.min(defaultTargetDetik, Math.max(3, Math.floor(dur * 0.8)));
-                                    updateVideoProgressUI();
+                                    videoDuration = dur;
+                                    updateProgressLabel(0, videoDuration);
                                 }
                             },
                             onStateChange: function (event) {
                                 if (event.data === YT.PlayerState.PLAYING) {
                                     const dur = event.target.getDuration ? event.target.getDuration() : 0;
-                                    if (dur > 0) {
-                                        targetDetik = Math.min(defaultTargetDetik, Math.max(3, Math.floor(dur * 0.8)));
-                                    }
-                                    mulaiHitungTontonan();
+                                    if (dur > 0) videoDuration = dur;
+                                    mulaiMonitorYT();
                                 } else if (event.data === YT.PlayerState.ENDED) {
-                                    selesaikanVideoOtomatis();
-                                } else {
-                                    jedaHitungTontonan();
+                                    if (videoDuration > 0 && maxWatchedTime < videoDuration * 0.9) {
+                                        // Cegah trik langsung geser ke detik terakhir
+                                        ytPlayer.seekTo(maxWatchedTime, true);
+                                        ytPlayer.playVideo();
+                                        ingatkanJanganSkip();
+                                    } else {
+                                        selesaikanVideoOtomatis();
+                                    }
                                 }
                             }
                         }
@@ -933,32 +1009,6 @@
                 const ytScript = document.createElement('script');
                 ytScript.src = 'https://www.youtube.com/iframe_api';
                 document.head.appendChild(ytScript);
-
-                // Fallback jika YouTube IFrame API diblokir jaringan/adblocker setelah 6 detik
-                setTimeout(() => {
-                    if (ytApiReady || materiTerbacaSet.has('video')) return;
-                    let sisaFallback = 15;
-                    const fbTimer = setInterval(() => {
-                        if (ytApiReady || materiTerbacaSet.has('video')) {
-                            clearInterval(fbTimer);
-                            return;
-                        }
-                        sisaFallback--;
-                        if (sisaFallback > 0) {
-                            if (labelVideo) {
-                                labelVideo.textContent = `Tonton Video Terlebih Dahulu (${sisaFallback} dtk)`;
-                            }
-                        } else {
-                            clearInterval(fbTimer);
-                            if (btnVideo) {
-                                btnVideo.disabled = false;
-                                btnVideo.dataset.ready = 'true';
-                                btnVideo.className = 'px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1.5';
-                                btnVideo.innerHTML = '<i class="fa-solid fa-check"></i> Saya Sudah Menonton Video';
-                            }
-                        }
-                    }, 1000);
-                }, 6000);
             }
         })();
     </script>
@@ -1014,7 +1064,7 @@
         'guideKey'   => 'modul',
         'guideTitle' => 'Cara Mengerjakan Modul Pembelajaran',
         'guideSteps' => [
-            ['icon' => 'fa-book-open', 'title' => '1. Pelajari Semua Sub-Materi', 'desc' => 'Buka video pembelajaran, dokumen PDF, atau ringkasan materi lalu klik tombol "Tandai Sudah Dipelajari" pada setiap bagian.'],
+            ['icon' => 'fa-book-open', 'title' => '1. Pelajari Semua Sub-Materi', 'desc' => 'Buka video pembelajaran (tonton hingga selesai tanpa di-skip), dokumen PDF, atau ringkasan materi lalu klik tombol selesai pada setiap bagian.'],
             ['icon' => 'fa-lock-open', 'title' => '2. Klik Konfirmasi Selesai', 'desc' => 'Setelah progres mencapai 100%, klik tombol "Konfirmasi Selesai" untuk membuka kunci modul berikutnya.'],
             ['icon' => 'fa-circle-question', 'title' => '3. Lanjut ke Post-Test', 'desc' => 'Jika guru menyediakan Post-Test untuk modul ini, tombol "Kerjakan Post-Test" akan muncul setelah modul selesai.'],
         ],
