@@ -32,6 +32,10 @@
     // Ambil Berita dari Database (tabel `beritas`) yang berstatus tayang
     $beritaDb = \Illuminate\Support\Facades\Schema::hasTable('beritas')
         ? \App\Models\Berita::where('is_published', true)
+            ->when(
+                \Illuminate\Support\Facades\Schema::hasColumn('beritas', 'sekolah_id'),
+                fn ($q) => $q->whereNull('sekolah_id')
+            )
             ->orderByDesc('tanggal_publish')
             ->orderByDesc('id')
             ->take(10)
@@ -216,6 +220,14 @@
                         <button type="button" onclick="filterBerita('Tips', this)"
                             class="berita-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
                             Tips
+                        </button>
+                        <button type="button" onclick="filterBerita('Ucapan', this)"
+                            class="berita-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                            Ucapan
+                        </button>
+                        <button type="button" onclick="filterBerita('Ramadhan', this)"
+                            class="berita-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                            Ramadhan
                         </button>
                     </div>
                 </div>

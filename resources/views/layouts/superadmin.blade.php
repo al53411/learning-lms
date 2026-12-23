@@ -253,6 +253,15 @@
                             <span>Jadwal Pembelajaran</span>
                         </a>
 
+                        @if (Route::has('superadmin.berita.index'))
+                            <a href="{{ route('superadmin.berita.index') }}"
+                                class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('superadmin.berita.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                                <i
+                                    class="fa-solid fa-newspaper w-5 text-center {{ request()->routeIs('superadmin.berita.*') ? 'text-white' : 'text-amber-600' }}"></i>
+                                <span>Berita Login Siswa</span>
+                            </a>
+                        @endif
+
                         <a href="{{ route('superadmin.users.index') }}"
                             class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('superadmin.users.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                             <i

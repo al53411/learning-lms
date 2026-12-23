@@ -4,16 +4,37 @@
 @section('header', 'Berita & Pengumuman Siswa')
 
 @section('content')
+    @php
+        $currentUser = Auth::user();
+        $isSuperUser = in_array(strtolower(trim($currentUser->role ?? '')), ['superadmin', 'super_admin'], true);
+        $userSekolahId = $currentUser->sekolah_id ?? null;
+    @endphp
+
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-xl font-bold text-slate-900">Berita, Ucapan &amp; Pengumuman</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Kelola informasi, ucapan, dan kegiatan bulan Ramadhan yang tampil di halaman awal login siswa.</p>
+            <p class="text-xs text-slate-500 mt-0.5">
+                @if ($isSuperUser)
+                    Kelola berita global di halaman login siswa serta ucapan khusus lembaga.
+                @else
+                    Kelola berita &amp; ucapan lembaga Anda yang tampil sebagai popup setelah siswa login.
+                @endif
+            </p>
         </div>
-        <button type="button" onclick="openBeritaFormModal()"
-            class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition cursor-pointer">
-            <i class="fa-solid fa-plus"></i>
-            <span>Tambah Berita</span>
-        </button>
+        <div class="flex items-center gap-2">
+            @if ($isSuperUser && Route::has('siswa.login'))
+                <a href="{{ route('siswa.login') }}" target="_blank" rel="noopener"
+                    class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold rounded-lg transition">
+                    <i class="fa-solid fa-arrow-up-right-from-square text-slate-500"></i>
+                    <span>Lihat Login Siswa</span>
+                </a>
+            @endif
+            <button type="button" onclick="openBeritaFormModal()"
+                class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition cursor-pointer">
+                <i class="fa-solid fa-plus"></i>
+                <span>Tambah Berita</span>
+            </button>
+        </div>
     </div>
 
     <!-- Filter & Pencarian -->
@@ -58,6 +79,13 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-xs sm:text-sm bg-white">
                     @forelse ($beritas as $berita)
+                        @php
+                            $bisaKelola = $isSuperUser || (
+                                !is_null($berita->sekolah_id) &&
+                                !is_null($userSekolahId) &&
+                                (int) $berita->sekolah_id === (int) $userSekolahId
+                            );
+                        @endphp
                         <tr class="hover:bg-slate-50/80 transition">
                             <td class="px-4 py-3 text-center text-slate-500">
                                 {{ ($beritas->currentPage() - 1) * $beritas->perPage() + $loop->iteration }}
@@ -73,7 +101,14 @@
                                 @endif
                             </td>
                             <td class="px-4 py-3">
-                                <div class="font-bold text-slate-900">{{ $berita->judul }}</div>
+                                <div class="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
+                                    <span>{{ $berita->judul }}</span>
+                                    @if (is_null($berita->sekolah_id))
+                                        <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
+                                            Global
+                                        </span>
+                                    @endif
+                                </div>
                                 <div class="text-xs text-slate-500 mt-0.5 line-clamp-1">{{ $berita->ringkasan_pendek }}</div>
                             </td>
                             <td class="px-4 py-3 text-center">
@@ -92,22 +127,28 @@
                                 {{ optional($berita->tanggal_publish ?? $berita->created_at)->format('d M Y') }}
                             </td>
                             <td class="px-4 py-3 text-center">
-                                <div class="flex items-center justify-center gap-1.5">
-                                    <button type="button"
-                                        onclick='editBerita(@json($berita), "{{ route($meta['routePrefix'] . '.update', $berita->id) }}", @json($berita->gambar_url))'
-                                        class="px-2.5 py-1 bg-amber-50 border border-amber-300 text-amber-700 rounded text-xs font-semibold hover:bg-amber-100 cursor-pointer">
-                                        <i class="fa-solid fa-pen"></i>
-                                    </button>
-                                    <form action="{{ route($meta['routePrefix'] . '.destroy', $berita->id) }}" method="POST"
-                                        onsubmit="return confirm('Hapus berita ini?');" class="inline">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit"
-                                            class="px-2.5 py-1 bg-rose-50 border border-rose-300 text-rose-700 rounded text-xs font-semibold hover:bg-rose-100 cursor-pointer">
-                                            <i class="fa-solid fa-trash"></i>
+                                @if ($bisaKelola)
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        <button type="button"
+                                            onclick='editBerita(@json($berita), "{{ route($meta['routePrefix'] . '.update', $berita->id) }}", @json($berita->gambar_url))'
+                                            class="px-2.5 py-1 bg-amber-50 border border-amber-300 text-amber-700 rounded text-xs font-semibold hover:bg-amber-100 cursor-pointer">
+                                            <i class="fa-solid fa-pen"></i>
                                         </button>
-                                    </form>
-                                </div>
+                                        <form action="{{ route($meta['routePrefix'] . '.destroy', $berita->id) }}" method="POST"
+                                            onsubmit="return confirm('Hapus berita ini?');" class="inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                class="px-2.5 py-1 bg-rose-50 border border-rose-300 text-rose-700 rounded text-xs font-semibold hover:bg-rose-100 cursor-pointer">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                @else
+                                    <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-bold">
+                                        Global
+                                    </span>
+                                @endif
                             </td>
                         </tr>
                     @empty
@@ -163,7 +204,7 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Nama Penulis</label>
                         <input type="text" name="penulis" id="beritaPenulis" class="flat-input w-full px-3 py-2"
-                            value="{{ Auth::user()->name ?? 'Admin Sekolah' }}">
+                            value="{{ $currentUser->name ?? 'Admin Sekolah' }}">
                     </div>
                 </div>
 
@@ -192,7 +233,13 @@
                 <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                     <input type="checkbox" name="is_published" id="beritaPublished" value="1" checked
                         class="w-4 h-4 rounded text-blue-600">
-                    <span>Tampilkan langsung di halaman login siswa</span>
+                    <span>
+                        @if ($isSuperUser)
+                            Tayangkan langsung di halaman login siswa
+                        @else
+                            Tayangkan langsung sebagai popup setelah siswa login
+                        @endif
+                    </span>
                 </label>
 
                 <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
@@ -235,7 +282,7 @@
             document.getElementById('formBeritaMethod').value = 'POST';
             document.getElementById('beritaJudul').value = '';
             document.getElementById('beritaKategori').value = 'Pengumuman';
-            document.getElementById('beritaPenulis').value = @json(Auth::user()->name ?? 'Admin Sekolah');
+            document.getElementById('beritaPenulis').value = @json($currentUser->name ?? 'Admin Sekolah');
             document.getElementById('beritaRingkasan').value = '';
             document.getElementById('beritaIsi').value = '';
             document.getElementById('beritaPublished').checked = true;

@@ -36,7 +36,7 @@ class AuthController extends Controller
         $passwordInput = trim($request->password);
 
         // 1. Cari data siswa berdasarkan NISN
-        $siswa = Siswa::where('nisn', $nisn)
+        $siswa = Siswa::where('nisn',$nisn)
             ->orWhereRaw('TRIM(nisn) = ?', [$nisn])
             ->first();
 
@@ -48,14 +48,14 @@ class AuthController extends Controller
 
         // 2. Format password standar: NISN + '*'
         $nisnBersih = trim($siswa->nisn);
-        $passwordStandar = $nisnBersih . '*';
+        $passwordStandar =$nisnBersih . '*';
 
         // 3. Validasi kecocokan password
         $isPasswordValid = (
-            ($passwordInput === $passwordStandar) ||
-            ($passwordInput === $nisnBersih) ||
-            ($siswa->password && Hash::check($passwordInput, $siswa->password)) ||
-            ($siswa->password && $passwordInput === $siswa->password)
+            ($passwordInput ===$passwordStandar) ||
+            ($passwordInput ===$nisnBersih) ||
+            ($siswa->password && Hash::check($passwordInput,$siswa->password)) ||
+            ($siswa->password && $passwordInput ===$siswa->password)
         );
 
         if (!$isPasswordValid) {
@@ -66,14 +66,13 @@ class AuthController extends Controller
 
         // 4. Login-kan siswa menggunakan guard 'siswa' & regenerate session (tanpa blokir perangkat lain)
         Auth::guard('siswa')->login($siswa, true);
-        $request->session()->regenerate();
-        $request->session()->forget('url.intended');
+        $request->session()->regenerate();$request->session()->forget('url.intended');
+        session()->flash('show_welcome_popup', true);
 
         // 5. Timpa session_token baru agar perangkat yang baru login langsung aktif (auto-takeover)
         if (Schema::hasColumn('siswas', 'session_token')) {
             $tokenSesi = Str::random(60);
-            $request->session()->put('siswa_session_token', $tokenSesi);
-            $request->session()->save();
+            $request->session()->put('siswa_session_token',$tokenSesi);
 
             DB::table('siswas')
                 ->where('id', $siswa->id)
@@ -82,6 +81,8 @@ class AuthController extends Controller
                     'updated_at'    => now(),
                 ]);
         }
+
+        $request->session()->save();
 
         return redirect()->route('siswa.dashboard');
     }
@@ -102,8 +103,7 @@ class AuthController extends Controller
 
         Auth::guard('siswa')->logout();
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        $request->session()->invalidate();$request->session()->regenerateToken();
 
         return redirect()->route('siswa.login');
     }

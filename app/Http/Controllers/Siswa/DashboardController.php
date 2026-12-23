@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Siswa;
 
 use App\Http\Controllers\Controller;
+use App\Models\Berita;
 use App\Models\Mapel;
 use App\Models\Materi;
 use App\Models\Tugas;
@@ -102,9 +103,9 @@ class DashboardController extends Controller
             if ($materiSelesaiIds->isNotEmpty()) {
                 $hasilMap = Schema::hasTable('post_test_results')
                     ? DB::table('post_test_results')
-                    ->where('siswa_id', $siswa->id)
-                    ->get()
-                    ->keyBy('post_test_id')
+                        ->where('siswa_id', $siswa->id)
+                        ->get()
+                        ->keyBy('post_test_id')
                     : collect();
 
                 $postTestsTersedia = DB::table('post_tests')
@@ -119,6 +120,9 @@ class DashboardController extends Controller
                     });
             }
         }
+
+        // 6. Berita / Ucapan Terbaru untuk Popup Setelah Login
+        $beritaPopup = $this->getBeritaPopup($sekolahId);
 
         return view('siswa.dashboard', compact(
             'siswa',
@@ -135,8 +139,46 @@ class DashboardController extends Controller
             'rataRataNilai',
             'jumlahTuntas',
             'postTestsTersedia',
+            'beritaPopup',
             'sekarang'
         ));
+    }
+
+    private function getBeritaPopup(mixed $sekolahId): ?Berita
+    {
+        if (!class_exists(Berita::class) || !Schema::hasTable('beritas')) {
+            return null;
+        }
+
+        $beritaQuery = Berita::query();
+
+        if (method_exists(Berita::class, 'sekolah')) {
+            $beritaQuery->with('sekolah');
+        }
+
+        if (Schema::hasColumn('beritas', 'is_published')) {
+            $beritaQuery->where('is_published', true);
+        }
+
+        if (Schema::hasColumn('beritas', 'sekolah_id')) {
+            $beritaQuery->where(function ($q) use ($sekolahId) {
+                if (!empty($sekolahId)) {
+                    $q->where('sekolah_id', $sekolahId)
+                        ->orWhereNull('sekolah_id');
+                } else {
+                    $q->whereNull('sekolah_id');
+                }
+            })->orderByRaw(
+                'CASE WHEN sekolah_id = ? THEN 0 WHEN sekolah_id IS NULL THEN 1 ELSE 2 END',
+                [$sekolahId ?? 0]
+            );
+        }
+
+        if (Schema::hasColumn('beritas', 'tanggal_publish')) {
+            $beritaQuery->orderByDesc('tanggal_publish');
+        }
+
+        return $beritaQuery->orderByDesc('id')->first();
     }
 
     /**
@@ -167,7 +209,6 @@ class DashboardController extends Controller
             $mapelIdsKelas
         );
 
-        // Pilih modul berdasarkan parameter ID, atau otomatis ambil modul aktif/pertama
         $selectedMateri = !empty($id)
             ? $semuaMateriKelas->firstWhere('id', (int) $id)
             : ($semuaMateriKelas->firstWhere(fn($m) => ($m->is_unlocked ?? false) && !($m->is_completed ?? false))
@@ -183,7 +224,6 @@ class DashboardController extends Controller
                 ->with('error', 'Modul masih terkunci! Selesaikan modul sebelumnya terlebih dahulu.');
         }
 
-        // Ambil daftar urutan modul pada mata pelajaran yang sama untuk sidebar kiri
         $daftarModulMapel = $semuaMateriKelas
             ->where('mapel_id', $selectedMateri->mapel_id)
             ->values();
@@ -269,7 +309,6 @@ class DashboardController extends Controller
             ]
         );
 
-        // Cek modul berikutnya pada mata pelajaran yang sama
         $modulBerikutnya = $semuaMateriKelas
             ->where('mapel_id', $selectedMateri->mapel_id)
             ->firstWhere(fn($m) => (int) $m->id > (int) $selectedMateri->id);
@@ -340,14 +379,12 @@ class DashboardController extends Controller
 
         $mapelIds = collect();
 
-        // 1. Cek dari tabel pivot kelas_mapel (jika ada)
         if (Schema::hasTable('kelas_mapel')) {
             $mapelIds = $mapelIds->merge(
                 DB::table('kelas_mapel')->where('kelas_id', $kelasId)->pluck('mapel_id')
             );
         }
 
-        // 2. Cek dari kolom kelas_id atau tingkat pada tabel mapels (jika ada)
         if (Schema::hasColumn('mapels', 'kelas_id')) {
             $mapelIds = $mapelIds->merge(
                 DB::table('mapels')->where('kelas_id', $kelasId)->pluck('id')
@@ -358,14 +395,12 @@ class DashboardController extends Controller
             );
         }
 
-        // 3. Cek dari Materi yang sudah dibuat guru untuk kelas ini
         if (Schema::hasTable('materis') && Schema::hasColumn('materis', 'kelas_id') && Schema::hasColumn('materis', 'mapel_id')) {
             $mapelIds = $mapelIds->merge(
                 DB::table('materis')->where('kelas_id', $kelasId)->pluck('mapel_id')
             );
         }
 
-        // 4. Cek dari Tugas / LKPD yang sudah dibuat guru untuk kelas ini
         if (Schema::hasTable('tugas') && Schema::hasColumn('tugas', 'kelas_id') && Schema::hasColumn('tugas', 'mapel_id')) {
             $mapelIds = $mapelIds->merge(
                 DB::table('tugas')->where('kelas_id', $kelasId)->pluck('mapel_id')
@@ -384,7 +419,6 @@ class DashboardController extends Controller
             $mapelQuery->where('sekolah_id', $sekolahId);
         }
 
-        // Jika belum ada tautan mapel sama sekali di kelas ini, tampilkan semua mapel sekolah agar menu tidak kosong
         if ($mapelIds->isNotEmpty()) {
             $mapelQuery->whereIn('id', $mapelIds);
         }
@@ -396,9 +430,9 @@ class DashboardController extends Controller
     {
         $materiDibacaMap = Schema::hasTable('materi_reads')
             ? DB::table('materi_reads')
-            ->where('siswa_id', $siswaId)
-            ->get()
-            ->keyBy(fn($row) => (int) $row->materi_id)
+                ->where('siswa_id', $siswaId)
+                ->get()
+                ->keyBy(fn($row) => (int) $row->materi_id)
             : collect();
 
         $statusSelesaiMateriPerMapel = [];
@@ -475,9 +509,9 @@ class DashboardController extends Controller
     ): array {
         $pengumpulanMap = Schema::hasTable('pengumpulan_tugas')
             ? DB::table('pengumpulan_tugas')
-            ->where('siswa_id', $siswaId)
-            ->get()
-            ->keyBy(fn($row) => (int) $row->tugas_id)
+                ->where('siswa_id', $siswaId)
+                ->get()
+                ->keyBy(fn($row) => (int) $row->tugas_id)
             : collect();
 
         if (!class_exists(Tugas::class) || !Schema::hasTable('tugas') || empty($kelasId)) {

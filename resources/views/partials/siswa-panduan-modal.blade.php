@@ -99,6 +99,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', function () {
+            if (window.__suppressPanduanAutoOpen) return;
             try {
                 if (!localStorage.getItem(storageKey)) {
                     window.bukaPopupPanduan();

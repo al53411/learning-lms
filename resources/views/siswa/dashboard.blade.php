@@ -78,6 +78,15 @@
             </div>
 
             <div class="flex items-center gap-2 sm:gap-3">
+                @if (!empty($beritaPopup))
+                    <button type="button" onclick="bukaPopupBerita()"
+                        class="relative px-3 py-2 text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-500 hover:text-white border border-amber-300 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-bullhorn"></i>
+                        <span class="hidden sm:inline">Pengumuman</span>
+                        <span class="w-2 h-2 rounded-full bg-rose-500 absolute -top-0.5 -right-0.5 animate-pulse"></span>
+                    </button>
+                @endif
+
                 <button type="button" onclick="bukaPopupPanduan()"
                     class="px-3 py-2 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-600 hover:text-white border border-blue-200 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
                     <i class="fa-solid fa-circle-question"></i>
@@ -442,6 +451,109 @@
     <footer class="py-4 text-center text-xs text-slate-500 border-t border-slate-200 bg-white mt-auto">
         &copy; {{ date('Y') }} Portal E-Learning - {{ $namaSekolah }}. All rights reserved.
     </footer>
+
+    @if (!empty($beritaPopup))
+        @php
+            $autoOpenBerita = (bool) session('show_welcome_popup');
+            $tanggalBerita = optional($beritaPopup->tanggal_publish ?? $beritaPopup->created_at)->format('d M Y');
+            $sumberBerita = !is_null($beritaPopup->sekolah_id)
+                ? ($beritaPopup->sekolah->nama_sekolah ?? $namaSekolah)
+                : 'Pengumuman Pusat';
+        @endphp
+        <!-- POPUP BERITA / PENGUMUMAN ADMIN & KEPALA SEKOLAH SAAT SISWA LOGIN -->
+        <div id="modalBeritaPopup"
+            class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4"
+            role="dialog" aria-modal="true" aria-labelledby="judulPopupBerita">
+            <div class="bg-white w-full max-w-xl max-h-[92vh] rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col">
+                <!-- Header Modal -->
+                <div class="bg-gradient-to-r from-[#0B2447] via-[#133366] to-[#1d4ed8] border-b-4 border-amber-400 px-6 py-4 text-white flex items-start justify-between gap-3 shrink-0">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="inline-block px-2 py-0.5 rounded bg-amber-400 text-[#0B2447] text-[10px] font-extrabold uppercase tracking-wider">
+                                {{ $beritaPopup->kategori }}
+                            </span>
+                            <span class="text-[11px] text-blue-100 font-semibold">
+                                {{ $sumberBerita }}
+                            </span>
+                        </div>
+                        <h3 id="judulPopupBerita" class="text-base sm:text-lg font-extrabold leading-snug">
+                            {{ $beritaPopup->judul }}
+                        </h3>
+                    </div>
+                    <button type="button" onclick="tutupPopupBerita()"
+                        class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer shrink-0"
+                        aria-label="Tutup pengumuman">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Isi Berita -->
+                <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
+                    @if ($beritaPopup->gambar_url)
+                        <div class="w-full bg-slate-100 rounded-xl border border-slate-200 p-2 flex items-center justify-center">
+                            <img src="{{ $beritaPopup->gambar_url }}" alt="{{ $beritaPopup->judul }}"
+                                class="w-full max-h-[55vh] object-contain rounded-lg">
+                        </div>
+                    @endif
+
+                    <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 font-semibold">
+                        <span><i class="fa-regular fa-calendar mr-1"></i>{{ $tanggalBerita }}</span>
+                        <span>&bull;</span>
+                        <span><i class="fa-regular fa-user mr-1"></i>{{ $beritaPopup->penulis ?? 'Admin Sekolah' }}</span>
+                    </div>
+
+                    <div class="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">{{ $beritaPopup->isi }}</div>
+                </div>
+
+                <!-- Footer Modal -->
+                <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                    <button type="button" onclick="tutupPopupBerita()"
+                        class="px-5 py-2.5 rounded-xl bg-[#0B2447] hover:bg-blue-800 text-white text-xs font-extrabold transition cursor-pointer inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-check"></i>
+                        <span>Tutup &amp; Mulai Belajar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            window.__suppressPanduanAutoOpen = @json($autoOpenBerita);
+            (function () {
+                const modalBerita = document.getElementById('modalBeritaPopup');
+                const autoOpen = @json($autoOpenBerita);
+
+                window.bukaPopupBerita = function () {
+                    if (!modalBerita) return;
+                    modalBerita.classList.remove('hidden');
+                    modalBerita.classList.add('flex');
+                };
+
+                window.tutupPopupBerita = function () {
+                    if (!modalBerita) return;
+                    modalBerita.classList.add('hidden');
+                    modalBerita.classList.remove('flex');
+                };
+
+                if (modalBerita) {
+                    modalBerita.addEventListener('click', function (e) {
+                        if (e.target === modalBerita) window.tutupPopupBerita();
+                    });
+                }
+
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && modalBerita && !modalBerita.classList.contains('hidden')) {
+                        window.tutupPopupBerita();
+                    }
+                });
+
+                if (autoOpen) {
+                    document.addEventListener('DOMContentLoaded', function () {
+                        window.bukaPopupBerita();
+                    });
+                }
+            })();
+        </script>
+    @endif
 
     @include('partials.siswa-panduan-modal', [
         'guideKey'   => 'dashboard',

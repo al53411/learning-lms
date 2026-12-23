@@ -153,14 +153,6 @@ Route::middleware(['auth', 'role:admin,admin_sekolah,kepsek,superadmin,guru,prok
     ->group(function () {
         // Dashboard
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
-
-        // Rilis & Management Token Ujian
-        Route::get('/token', [TokenController::class, 'index'])->name('token.index');
-        Route::get('/token/fetch', [TokenController::class, 'fetchToken'])->name('token.fetch');
-        Route::post('/token/generate', [TokenController::class, 'generate'])->name('token.generate');
-        Route::post('/token/refresh', [TokenController::class, 'refreshToken'])->name('token.refresh');
-        Route::get('/token/progress/{id}', [TokenController::class, 'progressUjian'])->name('token.progress');
-
         // Tahun Ajaran
         Route::get('/tahun-ajaran', [TahunAjaranController::class, 'index'])->name('tahun-ajaran.index');
         Route::post('/tahun-ajaran', [TahunAjaranController::class, 'store'])->name('tahun-ajaran.store');
@@ -188,38 +180,9 @@ Route::middleware(['auth', 'role:admin,admin_sekolah,kepsek,superadmin,guru,prok
         Route::resource('kelas', AdminKelasController::class);
         Route::resource('sekolah', AdminSekolahController::class);
         Route::resource('siswa', AdminSiswaController::class);
-        Route::resource('jurnal', AdminJurnalController::class);
         Route::resource('kepala-sekolah', AdminKepalaSekolahController::class);
         Route::resource('mapel', AdminMapelController::class);
-        Route::resource('korektor', AdminKorektorController::class);
-
-        // Ruang & Sesi Ujian
-        Route::get('/sesi', [RuangSesiController::class, 'index'])->name('sesi.index');
-        Route::post('/ruang/store', [RuangSesiController::class, 'storeRuang'])->name('ruang.store');
-        Route::delete('/ruang/{id}', [RuangSesiController::class, 'destroyRuang'])->name('ruang.destroy');
-        Route::post('/sesi/store', [RuangSesiController::class, 'storeSesi'])->name('sesi.store');
-        Route::put('/sesi/{id}', [RuangSesiController::class, 'updateSesi'])->name('sesi.update');
-        Route::delete('/sesi/{id}', [RuangSesiController::class, 'destroySesi'])->name('sesi.destroy');
-
-        // Paket Soal Admin
-        Route::get('/soal/paket', [AdminSoalController::class, 'paketIndex'])->name('soal.paket');
-
-        // Ujian, Monitoring Live & Hasil Ujian
-        Route::get('/ujian', [UjianController::class, 'index'])->name('ujian.index');
-        Route::get('/ujian/{id}/monitoring', [UjianController::class, 'monitoringPeserta'])->name('ujian.monitoring');
-        Route::post('/ujian/peserta/{nilaiUjianId}/reset-login', [UjianController::class, 'resetLogin'])->name('ujian.reset-login');
-        Route::post('/ujian/peserta/{nilaiUjianId}/paksa-selesai', [UjianController::class, 'paksaSelesai'])->name('ujian.paksa-selesai');
-        Route::delete('/ujian/peserta/{nilaiUjianId}/reset-ujian', [UjianController::class, 'resetUjian'])->name('ujian.reset-ujian');
-
-        Route::get('/hasil-ujian', [UjianController::class, 'rekapNilai'])->name('ujian.rekap');
-        Route::get('/ujian/{id}/hasil', [UjianController::class, 'hasil'])->name('ujian.hasil');
-        Route::get('/ujian/{id}/cetak-hasil', [UjianController::class, 'cetakHasil'])->name('ujian.cetak-hasil');
-
-        // Berita Acara Ujian
-        Route::get('/berita-acara-ujian', [UjianController::class, 'indexBeritaAcara'])->name('ujian.berita-acara-index');
-        Route::get('/ujian/{id}/berita-acara', [UjianController::class, 'cetakBeritaAcara'])->name('ujian.berita-acara');
-        Route::post('/ujian/{id}/upload-berita-acara', [UjianController::class, 'uploadBeritaAcara'])->name('ujian.upload-berita-acara');
-        Route::delete('/ujian/{id}/hapus-berita-acara', [UjianController::class, 'hapusBeritaAcara'])->name('ujian.hapus-berita-acara');
+        
 
         // Ganti Sandi Bawaan Login Pertama
         Route::post('/ganti-sandi-awal', [AdminProfilController::class, 'updateSandiAwal'])->name('ganti-sandi-awal');

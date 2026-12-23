@@ -15,6 +15,18 @@ class BeritaController extends Controller
         return in_array($role, ['superadmin', 'super_admin'], true);
     }
 
+    private function authorizeOwner(Berita $berita): void
+    {
+        if ($this->isSuperadmin()) {
+            return;
+        }
+
+        $userSekolahId = Auth::user()->sekolah_id ?? null;
+        if (empty($userSekolahId) || (int) $berita->sekolah_id !== (int) $userSekolahId) {
+            abort(403, 'Anda tidak berhak mengubah atau menghapus berita ini.');
+        }
+    }
+
     private function viewMeta(): array
     {
         $isSuper = $this->isSuperadmin() && request()->routeIs('superadmin.*');
@@ -27,11 +39,12 @@ class BeritaController extends Controller
 
     public function index(Request $request)
     {
+        $user = Auth::user();
         $query = Berita::query()->latest('tanggal_publish')->latest();
 
-        if (!$this->isSuperadmin() && !empty(Auth::user()->sekolah_id)) {
-            $query->where(function ($q) {
-                $q->where('sekolah_id', Auth::user()->sekolah_id)
+        if (!$this->isSuperadmin() && !empty($user->sekolah_id)) {
+            $query->where(function ($q) use ($user) {
+                $q->where('sekolah_id', $user->sekolah_id)
                   ->orWhereNull('sekolah_id');
             });
         }
@@ -56,7 +69,14 @@ class BeritaController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate([
+        $user = Auth::user();
+        $isSuper = $this->isSuperadmin();
+
+        if (!$isSuper && empty($user->sekolah_id)) {
+            abort(403, 'Akun belum terhubung dengan lembaga/sekolah.');
+        }
+
+        $rules = [
             'judul'        => 'required|string|max:255',
             'kategori'     => 'required|in:Pengumuman,Jadwal,Tips,Ucapan,Ramadhan',
             'ringkasan'    => 'nullable|string|max:500',
@@ -64,7 +84,13 @@ class BeritaController extends Controller
             'isi'          => 'required|string',
             'penulis'      => 'nullable|string|max:100',
             'is_published' => 'nullable|boolean',
-        ]);
+        ];
+
+        if ($isSuper) {
+            $rules['sekolah_id'] = 'nullable|integer|exists:sekolahs,id';
+        }
+
+        $data = $request->validate($rules);
 
         $gambarPath = $request->hasFile('gambar')
             ? $request->file('gambar')->store('berita', 'public')
@@ -72,22 +98,24 @@ class BeritaController extends Controller
 
         Berita::create([
             'user_id'         => Auth::id(),
-            'sekolah_id'      => $this->isSuperadmin() ? null : Auth::user()->sekolah_id,
+            'sekolah_id'      => $isSuper ? ($data['sekolah_id'] ?? null) : $user->sekolah_id,
             'judul'           => $data['judul'],
             'kategori'        => $data['kategori'],
             'ringkasan'       => $data['ringkasan'] ?? null,
             'gambar'          => $gambarPath,
             'isi'             => $data['isi'],
-            'penulis'         => $data['penulis'] ?: (Auth::user()->name ?? 'Admin Sekolah'),
+            'penulis'         => $data['penulis'] ?: ($user->name ?? 'Admin Sekolah'),
             'is_published'    => $request->boolean('is_published', true),
             'tanggal_publish' => now(),
         ]);
 
-        return redirect()->back()->with('success', 'Berita / Ucapan berhasil ditambahkan dan siap tampil di halaman login siswa.');
+        return redirect()->back()->with('success', 'Berita / Ucapan berhasil ditambahkan.');
     }
 
     public function update(Request $request, Berita $berita)
     {
+        $this->authorizeOwner($berita);
+
         $data = $request->validate([
             'judul'        => 'required|string|max:255',
             'kategori'     => 'required|in:Pengumuman,Jadwal,Tips,Ucapan,Ramadhan',
@@ -100,7 +128,7 @@ class BeritaController extends Controller
 
         $gambarPath = $berita->gambar;
         if ($request->hasFile('gambar')) {
-            if ($gambarPath && Storage::disk('public')->exists($gambarPath)) {
+            if (!empty($gambarPath) && Storage::disk('public')->exists($gambarPath)) {
                 Storage::disk('public')->delete($gambarPath);
             }
             $gambarPath = $request->file('gambar')->store('berita', 'public');
@@ -121,6 +149,8 @@ class BeritaController extends Controller
 
     public function destroy(Berita $berita)
     {
+        $this->authorizeOwner($berita);
+
         if (!empty($berita->gambar) && Storage::disk('public')->exists($berita->gambar)) {
             Storage::disk('public')->delete($berita->gambar);
         }
