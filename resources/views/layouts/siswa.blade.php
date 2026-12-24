@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" href="{{ asset('logo.png') }}">
 </head>
 
-<body class="bg-slate-100 font-sans antialiased min-h-screen flex flex-col">
+<body class="bg-slate-100 font-sans antialiased min-h-screen flex flex-col pb-24">
 
     <!-- Top Navbar Minimalis (Status Ujian Terkunci) -->
     <header
@@ -46,6 +46,8 @@
     <footer class="py-3 text-center text-xs text-slate-400 border-t border-slate-200 bg-white">
         &copy; {{ date('Y') }} Copyrigth:MahesAPP. All rights reserved.
     </footer>
+
+    @include('layouts.siswa-navbar')
 
 </body>
 

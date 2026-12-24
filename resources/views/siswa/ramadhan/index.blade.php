@@ -477,33 +477,7 @@
     </main>
 
     <!-- BOTTOM NAVIGATION BAR (KHUSUS ALA HP) -->
-    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-emerald-200 px-2 py-1.5 shadow-[0_-4px_15px_rgba(0,0,0,0.06)]">
-        <div class="max-w-4xl mx-auto grid grid-cols-4 gap-1">
-            <button type="button" onclick="bukaMenu('home')" id="nav-home"
-                class="nav-item cursor-pointer flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold text-emerald-700 bg-emerald-50 transition">
-                <i class="fa-solid fa-grip text-base mb-0.5"></i>
-                <span>Menu</span>
-            </button>
-            <button type="button" onclick="bukaMenu('sholat')" id="nav-sholat"
-                class="nav-item cursor-pointer flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold text-slate-500 hover:bg-slate-50 transition">
-                <i class="fa-solid fa-mosque text-base mb-0.5"></i>
-                <span>Sholat</span>
-            </button>
-            <button type="button" onclick="bukaMenu('materi')" id="nav-materi"
-                class="nav-item cursor-pointer relative flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold text-slate-500 hover:bg-slate-50 transition">
-                <i class="fa-solid fa-book-open-reader text-base mb-0.5"></i>
-                <span>Materi</span>
-                @if ($listMateri->count() > 0)
-                    <span class="absolute top-1 right-4 w-2 h-2 rounded-full bg-amber-400"></span>
-                @endif
-            </button>
-            <button type="button" onclick="bukaMenu('riwayat')" id="nav-riwayat"
-                class="nav-item cursor-pointer flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold text-slate-500 hover:bg-slate-50 transition">
-                <i class="fa-solid fa-clock-rotate-left text-base mb-0.5"></i>
-                <span>Riwayat</span>
-            </button>
-        </div>
-    </nav>
+    
 
     <script>
         function bukaMenu(namaMenu) {
@@ -545,6 +519,7 @@
             bukaMenu(menu);
         });
     </script>
+     @include('layouts.siswa-navbar')
 </body>
 
 </html>

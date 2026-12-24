@@ -98,7 +98,7 @@
     $daftarModul     = $daftarModulMapel ?? collect([$selectedMateri]);
 @endphp
 
-<body class="bg-[#F8FAFC] min-h-screen flex flex-col antialiased text-slate-800 overflow-x-hidden">
+<body class="bg-[#F8FAFC] min-h-screen flex flex-col antialiased text-slate-800 overflow-x-hidden pb-24">
 
     <!-- TOP BAR (RAPI 1 BARIS DI HP & DESKTOP) -->
     <header class="bg-white border-b border-slate-200 px-3 sm:px-6 py-2.5 sm:py-3 sticky top-0 z-40">
@@ -1069,6 +1069,8 @@
             ['icon' => 'fa-circle-question', 'title' => '3. Lanjut ke Post-Test', 'desc' => 'Jika guru menyediakan Post-Test untuk modul ini, tombol "Kerjakan Post-Test" akan muncul setelah modul selesai.'],
         ],
     ])
+
+    @include('layouts.siswa-navbar')
 </body>
 
 </html>

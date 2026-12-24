@@ -50,7 +50,7 @@
     ];
 @endphp
 
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased pb-24">
 
     <!-- TOP BAR -->
     <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 sticky top-0 z-30">
@@ -205,6 +205,8 @@
     <footer class="py-4 text-center text-xs text-slate-500 border-t border-slate-200 bg-white mt-auto">
         &copy; {{ date('Y') }} Portal E-Learning Siswa. All rights reserved.
     </footer>
+
+    @include('layouts.siswa-navbar')
 
 </body>
 
