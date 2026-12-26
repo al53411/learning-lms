@@ -4,13 +4,15 @@ namespace App\Http\Controllers\Siswa;
 
 use App\Http\Controllers\Controller;
 use App\Services\SiswaNotificationService;
+use App\Services\SiswaPushNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class NotifikasiController extends Controller
 {
     public function __construct(
-        private SiswaNotificationService $notificationService
+        private SiswaNotificationService $notificationService,
+        private SiswaPushNotificationService $pushService
     ) {}
 
     private function resolveSiswa()
@@ -140,5 +142,92 @@ class NotifikasiController extends Controller
         $url = $target['url'] ?? $fallback;
 
         return redirect()->to($url);
+    }
+
+    /**
+     * Endpoint ringan (polling) untuk mendeteksi tugas baru & pengumuman/berita baru
+     * agar bisa dimunculkan di status bar HP siswa melalui Service Worker.
+     */
+    public function check()
+    {
+        $siswa = $this->resolveSiswa();
+        if (!$siswa) {
+            return response()->json(['ok' => false], 401);
+        }
+
+        $data = $this->notificationService->getForSiswa($siswa, 25);
+
+        $latestItems = $data['items']
+            ->where('is_read', false)
+            ->whereIn('kategori', ['tugas', 'pengumuman'])
+            ->take(10)
+            ->map(function (array $item) {
+                return [
+                    'key'       => $item['key'],
+                    'kategori'  => $item['kategori'],
+                    'label'     => $item['label'] ?? 'Notifikasi',
+                    'judul'     => $item['judul'] ?? 'Pemberitahuan Baru',
+                    'pesan'     => $item['pesan'] ?? '',
+                    'url'       => route('siswa.notifikasi.open', ['key' => $item['key']]),
+                    'timestamp' => $item['timestamp'] ?? time(),
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'ok'               => true,
+            'unread_count'     => (int) $data['unread_count'],
+            'latest_items'     => $latestItems,
+            'vapid_public_key' => $this->pushService->getVapidPublicKey(),
+        ]);
+    }
+
+    /**
+     * Simpan langganan Web Push browser/HP siswa.
+     */
+    public function subscribe(Request $request)
+    {
+        $siswa = $this->resolveSiswa();
+        if (!$siswa) {
+            return response()->json(['ok' => false], 401);
+        }
+
+        $validated = $request->validate([
+            'endpoint'        => 'required|string|max:2000',
+            'keys'            => 'nullable|array',
+            'keys.p256dh'     => 'nullable|string|max:500',
+            'keys.auth'       => 'nullable|string|max:255',
+            'contentEncoding' => 'nullable|string|max:50',
+        ]);
+
+        $this->pushService->saveSubscription(
+            (int) $siswa->id,
+            $validated,
+            $request->userAgent()
+        );
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Hapus langganan Web Push browser/HP siswa.
+     */
+    public function unsubscribe(Request $request)
+    {
+        $siswa = $this->resolveSiswa();
+        if (!$siswa) {
+            return response()->json(['ok' => false], 401);
+        }
+
+        $request->validate([
+            'endpoint' => 'required|string|max:2000',
+        ]);
+
+        $this->pushService->deleteSubscription(
+            (int) $siswa->id,
+            (string) $request->input('endpoint')
+        );
+
+        return response()->json(['ok' => true]);
     }
 }

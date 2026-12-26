@@ -311,11 +311,14 @@ Route::prefix('siswa')->name('siswa.')->group(function () {
         Route::get('/ramadhan', [JurnalRamadhanController::class, 'index'])->name('ramadhan.index');
         Route::post('/ramadhan', [JurnalRamadhanController::class, 'store'])->name('ramadhan.store');
 
-        // Notifikasi Siswa (Pengumuman, Tugas, Materi, Post-Test, Nilai)
+        // Notifikasi Siswa (Pengumuman, Tugas, Materi, Post-Test, Nilai, Web Push)
         Route::get('/notifikasi', [SiswaNotifikasiController::class, 'index'])->name('notifikasi.index');
+        Route::get('/notifikasi/check', [SiswaNotifikasiController::class, 'check'])->name('notifikasi.check');
         Route::get('/notifikasi/buka', [SiswaNotifikasiController::class, 'open'])->name('notifikasi.open');
         Route::post('/notifikasi/baca', [SiswaNotifikasiController::class, 'markRead'])->name('notifikasi.baca');
         Route::post('/notifikasi/baca-semua', [SiswaNotifikasiController::class, 'markAllRead'])->name('notifikasi.baca-semua');
+        Route::post('/notifikasi/subscribe', [SiswaNotifikasiController::class, 'subscribe'])->name('notifikasi.subscribe');
+        Route::post('/notifikasi/unsubscribe', [SiswaNotifikasiController::class, 'unsubscribe'])->name('notifikasi.unsubscribe');
     });
 });
 

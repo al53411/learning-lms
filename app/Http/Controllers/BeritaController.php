@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Berita;
+use App\Services\SiswaPushNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -96,7 +97,7 @@ class BeritaController extends Controller
             ? $request->file('gambar')->store('berita', 'public')
             : null;
 
-        Berita::create([
+        $berita = Berita::create([
             'user_id'         => Auth::id(),
             'sekolah_id'      => $isSuper ? ($data['sekolah_id'] ?? null) : $user->sekolah_id,
             'judul'           => $data['judul'],
@@ -108,6 +109,14 @@ class BeritaController extends Controller
             'is_published'    => $request->boolean('is_published', true),
             'tanggal_publish' => now(),
         ]);
+
+        if ($berita->is_published) {
+            try {
+                app(SiswaPushNotificationService::class)->notifyNewBerita($berita);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return redirect()->back()->with('success', 'Berita / Ucapan berhasil ditambahkan.');
     }
@@ -134,6 +143,9 @@ class BeritaController extends Controller
             $gambarPath = $request->file('gambar')->store('berita', 'public');
         }
 
+        $wasPublished = (bool) $berita->is_published;
+        $nowPublished = $request->boolean('is_published');
+
         $berita->update([
             'judul'        => $data['judul'],
             'kategori'     => $data['kategori'],
@@ -141,8 +153,16 @@ class BeritaController extends Controller
             'gambar'       => $gambarPath,
             'isi'          => $data['isi'],
             'penulis'      => $data['penulis'] ?: $berita->penulis,
-            'is_published' => $request->boolean('is_published'),
+            'is_published' => $nowPublished,
         ]);
+
+        if (!$wasPublished && $nowPublished) {
+            try {
+                app(SiswaPushNotificationService::class)->notifyNewBerita($berita->fresh());
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return redirect()->back()->with('success', 'Berita berhasil diperbarui.');
     }

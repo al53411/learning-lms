@@ -1,0 +1,25 @@
+{
+  "name": "Portal E-Learning Siswa",
+  "short_name": "E-Learning",
+  "description": "Portal Belajar, Tugas LKPD, dan Pengumuman Siswa",
+  "start_url": "/siswa/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

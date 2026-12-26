@@ -39,11 +39,16 @@ class AuthenticatedSessionController extends Controller
         $user = null;
 
         if (str_contains($loginInput, '@')) {
-            $user = User::with('guru')->where('email', $loginInput)->first();
+            $user = User::with('guru')
+                ->whereRaw('LOWER(email) = ?', [strtolower($loginInput)])
+                ->first();
         } else {
             $user = User::with('guru')
-                ->whereHas('guru', function ($query) use ($loginInput) {
-                    $query->where('nip', $loginInput)->orWhere('nik', $loginInput);
+                ->where(function ($query) use ($loginInput) {
+                    $query->where('nip', $loginInput)
+                        ->orWhereHas('guru', function ($guruQuery) use ($loginInput) {
+                            $guruQuery->where('nip', $loginInput)->orWhere('nik', $loginInput);
+                        });
                 })
                 ->first();
 
@@ -63,17 +68,19 @@ class AuthenticatedSessionController extends Controller
             session()->flash('login_success', true);
             session()->flash('user_name', $user->guru->nama_lengkap ?? $user->name ?? $user->nama ?? 'Pengguna');
 
-            return match ($user->role) {
+            $role = strtolower(trim((string) ($user->role ?? '')));
+
+            return match ($role) {
                 'superadmin'                 => redirect('/superadmin/dashboard'),
                 'admin', 'admin_sekolah',
-                'kepsek'                     => redirect('/admin/dashboard'),
+                'kepsek', 'proktor'          => redirect('/admin/dashboard'),
                 'guru'                       => redirect('/guru/dashboard'),
                 default                      => redirect('/dashboard'),
             };
         }
 
         return back()->withErrors([
-            'login' => 'NIP/Email atau password yang Anda masukkan salah.',
+            'login' => 'NIP/Email atau kata sandi yang Anda masukkan salah.',
         ])->onlyInput('login');
     }
 

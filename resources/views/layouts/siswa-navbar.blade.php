@@ -85,14 +85,15 @@
             @endif
             <span class="relative inline-flex items-center justify-center">
                 <i class="fa-solid fa-bell text-base leading-none mb-1"></i>
-                @if ($navUnread > 0)
-                    <span class="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold leading-none flex items-center justify-center ring-2 ring-white">
-                        {{ $navBadge }}
-                    </span>
-                @endif
+                <span id="siswaNavBadge"
+                    class="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold leading-none items-center justify-center ring-2 ring-white {{ $navUnread > 0 ? 'flex' : 'hidden' }}">
+                    {{ $navBadge }}
+                </span>
             </span>
             <span class="text-[10px] leading-tight truncate max-w-full {{ $isNotif ? 'font-extrabold' : 'font-semibold' }}">Notif</span>
         </a>
 
     </div>
 </nav>
+
+@include('partials.siswa-push-init')

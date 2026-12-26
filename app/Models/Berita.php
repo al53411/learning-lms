@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -36,6 +37,26 @@ class Berita extends Model
         return $this->belongsTo(Sekolah::class);
     }
 
+    /**
+     * Scope berita yang sudah dipublikasikan.
+     */
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where('is_published', true)
+            ->where(function (Builder $q) {
+                $q->whereNull('tanggal_publish')
+                    ->orWhere('tanggal_publish', '<=', now());
+            });
+    }
+
+    /**
+     * Scope berita global (dibuat SuperAdmin, tidak terikat sekolah tertentu).
+     */
+    public function scopeGlobal(Builder $query): Builder
+    {
+        return $query->whereNull('sekolah_id');
+    }
+
     public function getBadgeColorAttribute(): string
     {
         return match ($this->kategori) {
@@ -49,8 +70,17 @@ class Berita extends Model
 
     public function getGambarUrlAttribute(): ?string
     {
-        if (!empty($this->gambar) && Storage::disk('public')->exists($this->gambar)) {
-            return asset('storage/' . $this->gambar);
+        if (empty($this->gambar)) {
+            return null;
+        }
+
+        if (preg_match('/^https?:\/\//i', $this->gambar)) {
+            return $this->gambar;
+        }
+
+        $path = ltrim($this->gambar, '/');
+        if (Storage::disk('public')->exists($path)) {
+            return asset('storage/' . $path);
         }
 
         return null;
@@ -58,6 +88,10 @@ class Berita extends Model
 
     public function getRingkasanPendekAttribute(): string
     {
-        return $this->ringkasan ?: Str::limit(strip_tags($this->isi), 140);
+        if (!empty($this->ringkasan)) {
+            return $this->ringkasan;
+        }
+
+        return Str::limit(strip_tags((string) ($this->isi ?? '')), 140);
     }
 }

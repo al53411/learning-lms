@@ -8,6 +8,7 @@ use App\Models\Kelas;
 use App\Models\Mapel;
 use App\Models\Materi;
 use App\Models\Tugas;
+use App\Services\SiswaPushNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -166,7 +167,17 @@ class LkpdController extends Controller
             ->filter(fn($val, $col) => Schema::hasColumn('tugas', $col))
             ->all();
 
-        DB::table('tugas')->insert($filteredData);
+        $tugasId = DB::table('tugas')->insertGetId($filteredData);
+
+        if (($filteredData['status'] ?? 'aktif') === 'aktif') {
+            try {
+                app(SiswaPushNotificationService::class)->notifyNewTugas(
+                    array_merge($filteredData, ['id' => $tugasId])
+                );
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return redirect()->route('guru.lkpd.index')
             ->with('success', 'LKPD berhasil disimpan dan diterbitkan ke dashboard siswa!');

@@ -23,6 +23,8 @@ class User extends Authenticatable
         'name',
         'nip',
         'email',
+        'google_id',
+        'avatar',
         'password',
         'role',
         'wajib_ganti_sandi',
