@@ -106,7 +106,7 @@ class LembagaRegistrationController extends Controller
                 'kabupaten_kota' => $validated['kabupaten_kota'] ?? null,
                 'provinsi'       => $validated['provinsi'] ?? null,
                 'telepon'        => $validated['telepon'] ?? null,
-                'email'          => $validated['email_sekolah'] ?: $email,
+                'email'          => ($validated['email_sekolah'] ?? null) ?: $email,
                 'nama_kepsek'    => $validated['role'] === 'kepsek' ? $validated['name'] : null,
                 'nip_kepsek'     => $validated['role'] === 'kepsek' ? ($validated['nip'] ?? null) : null,
             ];
