@@ -119,7 +119,6 @@
 
             <!-- Kanan: Notif, Panduan, & Nama Siswa Ringkas -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                @include('partials.siswa-notifikasi-bell')
 
                 <button type="button" onclick="bukaPopupPanduan()"
                     class="w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-600 hover:text-white border border-blue-200 rounded-xl transition inline-flex items-center justify-center gap-1.5 cursor-pointer"

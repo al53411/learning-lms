@@ -181,7 +181,7 @@
         </div>
     </div>
 
-<!-- MODAL IMPORT EXCEL / CSV (BACKGROUND BLUR) -->
+    <!-- MODAL IMPORT EXCEL / CSV (BACKGROUND BLUR) -->
     <div id="modalImportSiswa"
         class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
         <div class="bg-white w-full max-w-md rounded-lg border border-slate-300 shadow-2xl overflow-hidden">
@@ -277,16 +277,19 @@
         async function openSiswaModal(url, title) {
             modalSiswaTitle.textContent = title;
             modalSiswaBody.innerHTML = `
-                    <div class="py-12 flex flex-col items-center justify-center gap-3">
-                        <div class="color-spinner"></div>
-                        <p class="text-xs font-semibold text-slate-500">Memuat formulir...</p>
-                    </div>
-                `;
+                <div class="py-12 flex flex-col items-center justify-center gap-3">
+                    <div class="color-spinner"></div>
+                    <p class="text-xs font-semibold text-slate-500">Memuat formulir...</p>
+                </div>
+            `;
             modalSiswa.classList.remove('hidden');
             modalSiswa.classList.add('flex');
 
             try {
-                const response = await fetch(url, {
+                // Tambahkan ?modal=1 otomatis agar controller/view tahu ini dibuka di modal
+                const modalUrl = url + (url.includes('?') ? '&' : '?') + 'modal=1';
+
+                const response = await fetch(modalUrl, {
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest',
                         'Accept': 'text/html'
@@ -294,31 +297,71 @@
                 });
                 if (!response.ok) throw new Error('Gagal memuat form (' + response.status + ')');
 
-                modalSiswaBody.innerHTML = await response.text();
+                const html = await response.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+
+                // Ambil HANYA elemen <form> agar sidebar & topbar tidak ikut numpuk
+                const formOnly = doc.querySelector('form');
+                if (formOnly) {
+                    formOnly.id = 'formSiswaModal';
+                    formOnly.setAttribute('data-no-loader', 'true');
+
+                    // Ubah tombol Batal yang berupa <a> agar menutup modal saja
+                    formOnly.querySelectorAll('a').forEach(link => {
+                        if (link.textContent.trim().toLowerCase() === 'batal') {
+                            link.removeAttribute('href');
+                            link.style.cursor = 'pointer';
+                            link.onclick = (e) => {
+                                e.preventDefault();
+                                closeSiswaModal();
+                            };
+                        }
+                    });
+
+                    modalSiswaBody.innerHTML = `
+                        <div id="ajaxErrorBox" class="hidden mb-4 p-3 bg-rose-50 border border-rose-300 text-rose-800 rounded-md text-xs"></div>
+                    `;
+                    modalSiswaBody.appendChild(formOnly);
+
+                    // Jalankan ulang script preview foto jika ada di dalam form
+                    doc.querySelectorAll('script').forEach(s => {
+                        if (s.textContent.includes('previewFoto')) {
+                            const newScript = document.createElement('script');
+                            newScript.textContent = s.textContent;
+                            modalSiswaBody.appendChild(newScript);
+                        }
+                    });
+                } else {
+                    modalSiswaBody.innerHTML = html;
+                }
+
                 bindSiswaFormSubmit();
             } catch (err) {
                 modalSiswaBody.innerHTML = `
-                        <div class="p-3 bg-rose-50 border border-rose-300 text-rose-700 rounded-md text-xs font-semibold">
-                            ${err.message}
-                        </div>
-                    `;
+                    <div class="p-3 bg-rose-50 border border-rose-300 text-rose-700 rounded-md text-xs font-semibold">
+                        ${err.message}
+                    </div>
+                `;
             }
         }
 
         // Submit Create / Edit tanpa pindah halaman
         function bindSiswaFormSubmit() {
             const form = document.getElementById('formSiswaModal');
-            const errorBox = document.getElementById('ajaxErrorBox');
-            const submitBtn = document.getElementById('btnSubmitSiswa');
             if (!form) return;
+
+            const errorBox = document.getElementById('ajaxErrorBox');
+            const submitBtn = document.getElementById('btnSubmitSiswa') || form.querySelector('button[type="submit"]');
 
             form.addEventListener('submit', async function (e) {
                 e.preventDefault();
-                errorBox.classList.add('hidden');
+                if (errorBox) errorBox.classList.add('hidden');
 
-                const originalHtml = submitBtn.innerHTML;
-                submitBtn.disabled = true;
-                submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Menyimpan...</span>`;
+                const originalHtml = submitBtn ? submitBtn.innerHTML : '';
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Menyimpan...</span>`;
+                }
 
                 try {
                     const formData = new FormData(form);
@@ -337,8 +380,10 @@
                     if (!response.ok) {
                         if (response.status === 422 && data.errors) {
                             const list = Object.values(data.errors).flat().map(msg => `<li>${msg}</li>`).join('');
-                            errorBox.innerHTML = `<p class="font-bold mb-1">Periksa inputan berikut:</p><ul class="list-disc pl-5 space-y-0.5">${list}</ul>`;
-                            errorBox.classList.remove('hidden');
+                            if (errorBox) {
+                                errorBox.innerHTML = `<p class="font-bold mb-1">Periksa inputan berikut:</p><ul class="list-disc pl-5 space-y-0.5">${list}</ul>`;
+                                errorBox.classList.remove('hidden');
+                            }
                         } else {
                             throw new Error(data.message || 'Gagal menyimpan data siswa.');
                         }
@@ -356,11 +401,17 @@
                         showConfirmButton: false
                     });
                 } catch (err) {
-                    errorBox.textContent = err.message;
-                    errorBox.classList.remove('hidden');
+                    if (errorBox) {
+                        errorBox.textContent = err.message;
+                        errorBox.classList.remove('hidden');
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Gagal', text: err.message });
+                    }
                 } finally {
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = originalHtml;
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = originalHtml;
+                    }
                 }
             });
         }
