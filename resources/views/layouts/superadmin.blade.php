@@ -10,6 +10,7 @@
     <!-- CSS & Libraries -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     @php
         $logoPath = public_path('logo.png');
@@ -511,7 +512,12 @@
 
         document.querySelectorAll('main form').forEach(form => {
             form.addEventListener('submit', function () {
-                if (this.dataset.noLoader === 'true') return;
+                if (this.dataset.noLoader === 'true' || this.dataset.swalConfirmed === 'true') return;
+                if (this.dataset.noConfirm !== 'true') {
+                    const methodInput = this.querySelector('input[name="_method"]');
+                    const m = (methodInput ? methodInput.value : (this.getAttribute('method') || 'GET')).toUpperCase();
+                    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(m)) return;
+                }
                 showPageLoader('Memproses data...');
             });
         });
@@ -556,8 +562,11 @@
                 title: 'Berhasil!',
                 text: @json(session('success')),
                 showConfirmButton: false,
-                timer: 2000,
-                customClass: { popup: 'rounded-md' }
+                timer: 2200,
+                timerProgressBar: true,
+                customClass: { popup: 'rounded-md swal-crud-anim' },
+                showClass: { popup: 'animate__animated animate__zoomIn animate__faster' },
+                hideClass: { popup: 'animate__animated animate__fadeOutUp animate__faster' }
             });
         @endif
 
@@ -566,7 +575,9 @@
                 icon: 'error',
                 title: 'Terjadi Kesalahan',
                 text: @json(session('error')),
-                customClass: { popup: 'rounded-md' }
+                customClass: { popup: 'rounded-md swal-crud-anim' },
+                showClass: { popup: 'animate__animated animate__shakeX animate__faster' },
+                hideClass: { popup: 'animate__animated animate__zoomOut animate__faster' }
             });
         @endif
 
@@ -575,10 +586,13 @@
                 icon: 'warning',
                 title: 'Konfirmasi Tidak Sesuai',
                 text: @json($errors->first()),
-                customClass: { popup: 'rounded-md' }
+                customClass: { popup: 'rounded-md swal-crud-anim' },
+                showClass: { popup: 'animate__animated animate__shakeX animate__faster' },
+                hideClass: { popup: 'animate__animated animate__zoomOut animate__faster' }
             });
         @endif
     </script>
+    @include('layouts.partials.swal-crud')
     @stack('scripts')
 </body>
 

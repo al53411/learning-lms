@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Superadmin;
+namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Sekolah;
@@ -23,14 +23,18 @@ class UserController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('nip', 'like', "%{$search}%");
+                    ->orWhere('nip', 'like', "%{$search}%")
+                    ->orWhereHas('sekolah', function ($sq) use ($search) {
+                        $sq->where('nama_sekolah', 'like', "%{$search}%");
+                    });
             });
         }
 
         $users = $query->latest()->paginate(10)->withQueryString();
         $kepseks = $users;
+        $sekolahs = Sekolah::orderBy('nama_sekolah', 'asc')->get();
 
-        return view('superadmin.kepsek.index', compact('users', 'kepseks'));
+        return view('superadmin.kepsek.index', compact('users', 'kepseks', 'sekolahs'));
     }
 
     /**
@@ -77,7 +81,7 @@ class UserController extends Controller
             'wajib_ganti_sandi' => true,
         ]);
 
-        return redirect()->route('superadmin.kepsek.index')
+        return redirect()->route('superadmin.users.index')
             ->with('success', 'Akun berhasil dibuat! Pengguna akan diminta mengganti sandi saat login pertama.');
     }
 
@@ -102,7 +106,7 @@ class UserController extends Controller
     }
 
     /**
-     * Update data pengguna di database
+     * Update data pengguna & ganti password di database
      */
     public function update(Request $request, string $id)
     {
@@ -115,9 +119,13 @@ class UserController extends Controller
             'nip'        => 'nullable|string|max:50',
             'password'   => 'nullable|string|min:8|confirmed',
         ], [
-            'email.unique'       => 'Email ini sudah digunakan oleh akun lain.',
-            'password.min'       => 'Password minimal berisi 8 karakter.',
-            'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
+            'sekolah_id.required' => 'Pilih unit sekolah terlebih dahulu.',
+            'sekolah_id.exists'   => 'Sekolah yang dipilih tidak valid.',
+            'name.required'       => 'Nama lengkap wajib diisi.',
+            'email.required'      => 'Alamat email wajib diisi.',
+            'email.unique'        => 'Email ini sudah digunakan oleh akun lain.',
+            'password.min'        => 'Password minimal berisi 8 karakter.',
+            'password.confirmed'  => 'Konfirmasi password baru tidak cocok.',
         ]);
 
         $user->sekolah_id = $validatedData['sekolah_id'];
@@ -132,8 +140,11 @@ class UserController extends Controller
 
         $user->save();
 
-        return redirect()->route('superadmin.kepsek.index')
-            ->with('success', 'Data akun berhasil diperbarui!');
+        $pesan = $request->filled('password')
+            ? 'Password & data akun berhasil diperbarui!'
+            : 'Data akun berhasil diperbarui!';
+
+        return redirect()->back()->with('success', $pesan);
     }
 
     /**

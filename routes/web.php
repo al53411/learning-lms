@@ -60,6 +60,7 @@ use App\Http\Controllers\Siswa\DashboardController as SiswaDashboardController;
 use App\Http\Controllers\Siswa\MateriTugasController;
 use App\Http\Controllers\Siswa\NotifikasiController as SiswaNotifikasiController;
 use App\Http\Controllers\Siswa\PostTestController as SiswaPostTestController;
+use App\Http\Controllers\Siswa\ProfilController as SiswaProfilController;
 use App\Http\Controllers\Siswa\SiswaLkpdController;
 use App\Http\Controllers\Siswa\JurnalRamadhanController;
 
@@ -333,6 +334,11 @@ Route::prefix('siswa')->name('siswa.')->group(function () {
         Route::post('/notifikasi/baca-semua', [SiswaNotifikasiController::class, 'markAllRead'])->name('notifikasi.baca-semua');
         Route::post('/notifikasi/subscribe', [SiswaNotifikasiController::class, 'subscribe'])->name('notifikasi.subscribe');
         Route::post('/notifikasi/unsubscribe', [SiswaNotifikasiController::class, 'unsubscribe'])->name('notifikasi.unsubscribe');
+
+        // Profil Siswa
+        Route::get('/profil', [SiswaProfilController::class, 'index'])->name('profil.index');
+        Route::post('/profil', [SiswaProfilController::class, 'update'])->name('profil.update');
+        Route::post('/profil/password', [SiswaProfilController::class, 'updatePassword'])->name('profil.password');
     });
 });
 

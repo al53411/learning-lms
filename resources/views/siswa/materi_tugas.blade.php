@@ -231,5 +231,7 @@
             ['icon' => 'fa-award', 'title' => '3. Tab Rekap Nilai Saya', 'desc' => 'Pantau status pengumpulan tugas, nilai yang diberikan guru, dan catatan umpan balik belajar.'],
         ],
     ])
+
+    @include('layouts.siswa-navbar')
 </body>
 </html>
