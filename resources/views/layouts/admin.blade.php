@@ -267,6 +267,16 @@
                         </a>
                     @endif
 
+                    <!-- Rekap Tugas Guru (Monitoring KS / Admin) -->
+                    @if(Route::has('admin.rekap-tugas.index') && $userRole !== 'guru')
+                        <a href="{{ route('admin.rekap-tugas.index') }}"
+                            class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.rekap-tugas.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                            <i
+                                class="fa-solid fa-list-check w-5 text-center {{ request()->routeIs('admin.rekap-tugas.*') ? 'text-white' : 'text-indigo-600' }}"></i>
+                            <span>Rekap Tugas Guru</span>
+                        </a>
+                    @endif
+
                     <!-- Hasil & Rekap Nilai -->
                     <a href="{{ Route::has('admin.ujian.rekap') ? route('admin.ujian.rekap') : url('/admin/hasil-ujian') }}"
                         class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('admin.ujian.rekap*', 'admin.ujian.hasil*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">

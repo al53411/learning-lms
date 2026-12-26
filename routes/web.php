@@ -31,6 +31,7 @@ use App\Http\Controllers\Admin\KepalaSekolahController as AdminKepalaSekolahCont
 use App\Http\Controllers\Admin\KorektorController as AdminKorektorController;
 use App\Http\Controllers\Admin\MapelController as AdminMapelController;
 use App\Http\Controllers\Admin\ProfilController as AdminProfilController;
+use App\Http\Controllers\Admin\RekapTugasController as AdminRekapTugasController;
 use App\Http\Controllers\Admin\RuangSesiController;
 use App\Http\Controllers\Admin\SekolahController as AdminSekolahController;
 use App\Http\Controllers\Admin\SiswaController as AdminSiswaController;
@@ -192,6 +193,13 @@ Route::middleware(['auth', 'role:admin,admin_sekolah,kepsek,superadmin,guru,prok
         Route::resource('berita', BeritaController::class)
             ->except(['create', 'show', 'edit'])
             ->parameters(['berita' => 'berita']);
+
+        // Rekap Semua Tugas Guru (Monitoring KS / Admin)
+        Route::get('/rekap-tugas', [AdminRekapTugasController::class, 'index'])->name('rekap-tugas.index');
+        Route::get('/rekap-tugas/export', [AdminRekapTugasController::class, 'export'])->name('rekap-tugas.export');
+        Route::get('/rekap-tugas/{id}', [AdminRekapTugasController::class, 'show'])
+            ->whereNumber('id')
+            ->name('rekap-tugas.show');
     });
 
 /// ==========================================
