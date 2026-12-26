@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
@@ -60,6 +61,18 @@ class AuthenticatedSessionController extends Controller
         }
 
         if ($user && Hash::check($password, $user->password)) {
+            $role = strtolower(trim((string) ($user->role ?? '')));
+
+            if (
+                Schema::hasColumn('users', 'is_active')
+                && $user->is_active === false
+                && !in_array($role, ['superadmin', 'super_admin'], true)
+            ) {
+                return back()->withErrors([
+                    'login' => 'Akun Anda belum diaktifkan. Silakan tunggu konfirmasi dari Superadmin. Kami akan mengirimkan email pemberitahuan setelah akun Anda aktif.',
+                ])->onlyInput('login');
+            }
+
             Auth::login($user, $request->boolean('remember'));
 
             $request->session()->forget('url.intended');
@@ -67,8 +80,6 @@ class AuthenticatedSessionController extends Controller
 
             session()->flash('login_success', true);
             session()->flash('user_name', $user->guru->nama_lengkap ?? $user->name ?? $user->nama ?? 'Pengguna');
-
-            $role = strtolower(trim((string) ($user->role ?? '')));
 
             return match ($role) {
                 'superadmin'                 => redirect('/superadmin/dashboard'),

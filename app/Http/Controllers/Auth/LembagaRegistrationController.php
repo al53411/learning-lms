@@ -8,7 +8,6 @@ use App\Models\Sekolah;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -127,6 +126,7 @@ class LembagaRegistrationController extends Controller
                 'password'          => Hash::make($validated['password']),
                 'role'              => $validated['role'],
                 'wajib_ganti_sandi' => false,
+                'is_active'         => false,
             ];
 
             if ($isGoogleLinked) {
@@ -152,17 +152,9 @@ class LembagaRegistrationController extends Controller
 
         session()->forget('google_pending');
 
-        Auth::login($user, true);
-        $request->session()->forget('url.intended');
-        $request->session()->regenerate();
-
-        session()->flash('login_success', true);
-        session()->flash('user_name', $user->name);
-        session()->flash(
+        return redirect()->route('login')->with(
             'success',
-            "Pendaftaran lembaga {$validated['nama_sekolah']} berhasil! Selamat datang di Portal E-Learning."
+            "Pendaftaran lembaga {$validated['nama_sekolah']} berhasil dikirim! Akun Anda sedang menunggu konfirmasi dari Superadmin. Setelah akun diaktifkan, email pemberitahuan akan dikirim ke {$email}."
         );
-
-        return redirect()->route('admin.dashboard');
     }
 }

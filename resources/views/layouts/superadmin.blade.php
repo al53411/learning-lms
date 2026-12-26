@@ -192,7 +192,26 @@
 
                         @php
                             $isKepsekActive = request()->routeIs('superadmin.kepsek.*');
+                            $pendingAkunCount = \Illuminate\Support\Facades\Schema::hasColumn('users', 'is_active')
+                                ? \App\Models\User::where('is_active', false)->count()
+                                : 0;
                         @endphp
+                        <div>
+                            <a href="{{ route('superadmin.konfirmasi-akun.index') }}"
+                                class="nav-link-loader flex items-center justify-between px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('superadmin.konfirmasi-akun.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                                <div class="flex items-center space-x-3">
+                                    <i
+                                        class="fa-solid fa-user-check w-5 text-center {{ request()->routeIs('superadmin.konfirmasi-akun.*') ? 'text-white' : 'text-amber-600' }}"></i>
+                                    <span>Konfirmasi Akun</span>
+                                </div>
+                                @if($pendingAkunCount > 0)
+                                    <span
+                                        class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold {{ request()->routeIs('superadmin.konfirmasi-akun.*') ? 'bg-white text-blue-700' : 'bg-amber-500 text-white' }}">
+                                        {{ $pendingAkunCount }}
+                                    </span>
+                                @endif
+                            </a>
+                        </div>
                         <div>
                             <button type="button" onclick="toggleDropdown('dropdown-proktor', 'arrow-proktor')"
                                 class="w-full flex items-center justify-between px-3 py-2.5 rounded-md text-sm transition group focus:outline-none {{ $isKepsekActive ? 'bg-blue-100/80 text-blue-800 font-semibold border border-blue-200' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">

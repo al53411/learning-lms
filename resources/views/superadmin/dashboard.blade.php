@@ -60,6 +60,30 @@
         </div>
     @endif
 
+    @if(($totalPendingAkun ?? 0) > 0)
+        <div
+            class="mb-6 p-4 bg-amber-50 border border-amber-300 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-3">
+                <div class="p-2.5 bg-amber-100 text-amber-700 rounded-lg shrink-0">
+                    <i class="fa-solid fa-user-clock text-lg"></i>
+                </div>
+                <div>
+                    <p class="text-sm font-bold text-amber-900">
+                        {{ $totalPendingAkun }} akun baru menunggu konfirmasi Anda
+                    </p>
+                    <p class="text-xs text-amber-800/90 mt-0.5">
+                        Aktifkan pendaftaran akun agar pengguna menerima email konfirmasi dan dapat masuk ke Portal E-Learning.
+                    </p>
+                </div>
+            </div>
+            <a href="{{ route('superadmin.konfirmasi-akun.index') }}"
+                class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg transition shrink-0">
+                <span>Konfirmasi Sekarang</span>
+                <i class="fa-solid fa-arrow-right text-[11px]"></i>
+            </a>
+        </div>
+    @endif
+
     <!-- BANNER RINGKASAN PLATFORM LMS -->
     <div
         class="mb-6 bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 rounded-2xl p-6 text-white shadow-sm border border-slate-800 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-5">

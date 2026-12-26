@@ -41,6 +41,9 @@ class DashboardController extends Controller
         $totalModulAjar  = class_exists(ModulAjar::class) && Schema::hasTable('modul_ajars')
             ? ModulAjar::count()
             : 0;
+        $totalPendingAkun = Schema::hasColumn('users', 'is_active')
+            ? User::where('is_active', false)->count()
+            : 0;
 
         $sekolahs = Sekolah::with(['users.ujians'])
             ->withCount([
@@ -61,6 +64,7 @@ class DashboardController extends Controller
             'totalUjian',
             'totalUjianAktif',
             'totalModulAjar',
+            'totalPendingAkun',
             'sekolahs'
         ));
     }

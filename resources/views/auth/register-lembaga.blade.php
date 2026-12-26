@@ -160,8 +160,8 @@
                     <div class="flex items-start gap-3 bg-white/5 border border-white/10 rounded-2xl p-3.5">
                         <span class="w-6 h-6 rounded-lg bg-blue-500/30 text-blue-200 text-xs font-extrabold flex items-center justify-center shrink-0">3</span>
                         <div>
-                            <div class="text-xs font-bold text-white">Langsung Kelola Portal</div>
-                            <div class="text-[11px] text-slate-400 mt-0.5">Tambahkan guru, kelas, dan siswa dari dashboard sekolah Anda.</div>
+                            <div class="text-xs font-bold text-white">Tunggu Konfirmasi &amp; Aktif</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">Superadmin akan mengonfirmasi akun Anda dan mengirim email aktivasi.</div>
                         </div>
                     </div>
                 </div>
@@ -473,7 +473,7 @@
                             </p>
                             <button type="submit" id="btnSubmitRegister"
                                 class="w-full sm:w-auto px-6 py-3 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg shadow-blue-600/25 transition-all text-sm flex items-center justify-center gap-2 cursor-pointer">
-                                <span id="btnRegText">Daftarkan Lembaga &amp; Masuk</span>
+                                <span id="btnRegText">Daftar Lembaga</span>
                                 <i class="fa-solid fa-arrow-right text-xs" id="btnRegIcon"></i>
                             </button>
                         </div>

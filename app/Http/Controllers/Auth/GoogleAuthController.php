@@ -158,6 +158,16 @@ class GoogleAuthController extends Controller
             ]);
         }
 
+        if (
+            Schema::hasColumn('users', 'is_active')
+            && $user->is_active === false
+            && !in_array($role, ['superadmin', 'super_admin'], true)
+        ) {
+            return redirect()->route('login')->withErrors([
+                'login' => 'Akun Anda belum diaktifkan. Silakan tunggu konfirmasi dari Superadmin. Kami akan mengirimkan email pemberitahuan setelah akun Anda aktif.',
+            ]);
+        }
+
         // Tautkan google_id dan avatar jika kolom tersedia
         $updates = [];
         if ($hasGoogleId && $googleId !== '' && $user->google_id !== $googleId) {

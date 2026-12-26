@@ -13,6 +13,7 @@ use App\Http\Controllers\SuperAdmin\JadwalController as SuperadminJadwalControll
 use App\Http\Controllers\SuperAdmin\KelasController as SuperadminKelasController;
 use App\Http\Controllers\SuperAdmin\KepsekController;
 use App\Http\Controllers\SuperAdmin\MapelController as SuperadminMapelController;
+use App\Http\Controllers\SuperAdmin\PendingUserController;
 use App\Http\Controllers\SuperAdmin\SekolahController as SuperadminSekolahController;
 use App\Http\Controllers\SuperAdmin\SoalController as SuperadminSoalController;
 use App\Http\Controllers\SuperAdmin\SystemResetController;
@@ -111,6 +112,11 @@ Route::middleware(['auth', 'role:superadmin'])
     ->name('superadmin.')
     ->group(function () {
         Route::get('/dashboard', [SuperadminDashboardController::class, 'index'])->name('dashboard');
+
+        // Konfirmasi Akun Baru
+        Route::get('/konfirmasi-akun', [PendingUserController::class, 'index'])->name('konfirmasi-akun.index');
+        Route::post('/konfirmasi-akun/{user}/approve', [PendingUserController::class, 'approve'])->name('konfirmasi-akun.approve');
+        Route::delete('/konfirmasi-akun/{user}/reject', [PendingUserController::class, 'reject'])->name('konfirmasi-akun.reject');
 
         // Manajemen Data Kepala Sekolah
         Route::get('/kepsek', [KepsekController::class, 'index'])->name('kepsek.index');

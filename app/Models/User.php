@@ -28,6 +28,9 @@ class User extends Authenticatable
         'password',
         'role',
         'wajib_ganti_sandi',
+        'is_active',
+        'approved_at',
+        'approved_by',
     ];
 
     /**
@@ -51,6 +54,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'wajib_ganti_sandi' => 'boolean',
+            'is_active' => 'boolean',
+            'approved_at' => 'datetime',
         ];
     }
 
