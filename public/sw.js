@@ -1,6 +1,6 @@
 /* Service Worker — Portal E-Learning Siswa (PWA Installable, Offline Fallback & Web Push) */
 
-const CACHE_NAME = 'elearning-siswa-v1';
+const CACHE_NAME = 'elearning-siswa-v2';
 const STATIC_ASSETS = [
     '/manifest.json',
     '/logo.png',
@@ -115,8 +115,11 @@ self.addEventListener('fetch', function (event) {
         return;
     }
 
-    // Navigasi halaman: Network-first, fallback ke halaman offline jika jaringan putus
+    // Navigasi halaman: Network-first khusus area /siswa/, fallback offline jika jaringan putus
     if (request.mode === 'navigate') {
+        if (!url.pathname.startsWith('/siswa')) {
+            return;
+        }
         event.respondWith(
             fetch(request).catch(function () {
                 return new Response(OFFLINE_HTML, {

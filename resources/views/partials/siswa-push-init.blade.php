@@ -273,9 +273,9 @@
                     if (el) el.classList.remove('hidden');
                 }
 
-                // Registrasi Service Worker
+                // Registrasi Service Worker khusus area /siswa/
                 if ('serviceWorker' in navigator) {
-                    navigator.serviceWorker.register('/sw.js', { scope: '/' })
+                    navigator.serviceWorker.register('/sw.js', { scope: '/siswa/' })
                         .then(function (reg) {
                             swRegistration = reg;
                             syncWebPushSubscription();

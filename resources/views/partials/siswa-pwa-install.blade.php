@@ -87,10 +87,19 @@
             const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
             const isSafari = /safari/i.test(window.navigator.userAgent) && !/crios|fxios|edgios|chrome/i.test(window.navigator.userAgent);
 
-            // Registrasi Service Worker agar PWA siap dipasang
+            // Registrasi Service Worker khusus area /siswa/ agar PWA hanya untuk portal & login siswa
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', function () {
-                    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+                    navigator.serviceWorker.getRegistrations().then(function (registrations) {
+                        const rootScope = window.location.origin + '/';
+                        registrations.forEach(function (reg) {
+                            if (reg.scope === rootScope) {
+                                reg.unregister().catch(function () {});
+                            }
+                        });
+                    }).catch(function () {});
+
+                    navigator.serviceWorker.register('/sw.js', { scope: '/siswa/' }).catch(function () {});
                 });
             }
 
