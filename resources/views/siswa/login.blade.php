@@ -100,6 +100,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="icon" type="image/png" href="{{ $finalLogo }}">
+    @include('partials.siswa-pwa-head')
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
@@ -153,6 +154,13 @@
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                     SERVER ONLINE
                 </span>
+                <button type="button" data-pwa-install-btn onclick="window.triggerSiswaPwaInstall()"
+                    class="hidden px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-extrabold items-center gap-1.5 transition cursor-pointer"
+                    title="Pasang Aplikasi ke Layar Utama">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden sm:inline">Pasang Aplikasi</span>
+                    <span class="sm:hidden">Install</span>
+                </button>
                 <button type="button" onclick="isiAkunDemo(false)"
                     class="px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#0B2447] text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer">
                     <i class="fa-solid fa-flask"></i>
@@ -511,6 +519,8 @@
             document.getElementById('loadingLoginOverlay').classList.remove('hidden');
         });
     </script>
+
+    @include('partials.siswa-pwa-install', ['pwaBottomClass' => 'bottom-4'])
 </body>
 
 </html>

@@ -17,6 +17,7 @@
     @if ($logoUrl)
         <link rel="icon" type="image/png" href="{{ $logoUrl }}">
     @endif
+    @include('partials.siswa-pwa-head')
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
@@ -93,6 +94,13 @@
                         <span class="w-2 h-2 rounded-full bg-rose-500 absolute -top-0.5 -right-0.5 animate-pulse"></span>
                     </button>
                 @endif
+
+                <button type="button" data-pwa-install-btn onclick="window.triggerSiswaPwaInstall()"
+                    class="hidden w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-2 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-600 hover:text-white border border-indigo-200 rounded-xl transition items-center justify-center gap-1.5 cursor-pointer"
+                    title="Pasang Aplikasi ke Layar Utama">
+                    <i class="fa-solid fa-download text-xs"></i>
+                    <span class="hidden sm:inline">Pasang App</span>
+                </button>
 
                 <button type="button" onclick="bukaPopupPanduan()"
                     class="w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-2 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-600 hover:text-white border border-blue-200 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
@@ -482,6 +490,8 @@
     ])
 
     @include('layouts.siswa-navbar')
+
+    @include('partials.siswa-pwa-install', ['pwaBottomClass' => 'bottom-20'])
 
 </body>
 
