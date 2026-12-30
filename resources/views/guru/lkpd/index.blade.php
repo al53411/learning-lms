@@ -97,7 +97,7 @@
                             <label class="block text-xs font-bold text-slate-700 mb-1">
                                 Kelas Tujuan <span class="text-rose-500">*</span>
                             </label>
-                            <select name="kelas_id" required class="flat-input w-full px-3 py-2 text-xs font-semibold">
+                            <select name="kelas_id" id="select_kelas" required class="flat-input w-full px-3 py-2 text-xs font-semibold">
                                 <option value="">-- Pilih Kelas --</option>
                                 @foreach ($daftarKelas as $kelas)
                                     <option value="{{ $kelas->id }}" {{ (string) old('kelas_id', $editLkpd->kelas_id ?? $filterKelasId) === (string) $kelas->id ? 'selected' : '' }}>
@@ -111,7 +111,7 @@
                             <label class="block text-xs font-bold text-slate-700 mb-1">
                                 Mata Pelajaran <span class="text-rose-500">*</span>
                             </label>
-                            <select name="mapel_id" required class="flat-input w-full px-3 py-2 text-xs font-semibold">
+                            <select name="mapel_id" id="select_mapel" required class="flat-input w-full px-3 py-2 text-xs font-semibold">
                                 <option value="">-- Pilih Mapel --</option>
                                 @foreach ($daftarMapel as $mapel)
                                     <option value="{{ $mapel->id }}" {{ (string) old('mapel_id', $editLkpd->mapel_id ?? $filterMapelId) === (string) $mapel->id ? 'selected' : '' }}>
@@ -128,10 +128,13 @@
                             <label class="block text-xs font-bold text-slate-700 mb-1">
                                 Tautkan ke Materi / Modul (Opsional)
                             </label>
-                            <select name="materi_id" class="flat-input w-full px-3 py-2 text-xs font-medium">
+                            <select name="materi_id" id="select_materi" class="flat-input w-full px-3 py-2 text-xs font-medium">
                                 <option value="">-- Umum / Semua Materi Mapel --</option>
                                 @foreach ($daftarMateri as $materi)
-                                    <option value="{{ $materi->id }}" {{ (string) old('materi_id', $editLkpd->materi_id ?? '') === (string) $materi->id ? 'selected' : '' }}>
+                                    <option value="{{ $materi->id }}"
+                                        data-mapel-id="{{ $materi->mapel_id ?? '' }}"
+                                        data-kelas-id="{{ $materi->kelas_id ?? '' }}"
+                                        {{ (string) old('materi_id', $editLkpd->materi_id ?? '') === (string) $materi->id ? 'selected' : '' }}>
                                         {{ $materi->judul ?? $materi->nama_materi }}
                                     </option>
                                 @endforeach
@@ -401,6 +404,38 @@
         let lkpdItemCounter = 0;
         const initialLkpdItems = @json(array_values((array) old('items', $existingItems)));
 
+        function filterMateriOptions() {
+            const selectKelas  = document.getElementById('select_kelas');
+            const selectMapel  = document.getElementById('select_mapel');
+            const selectMateri = document.getElementById('select_materi');
+
+            if (!selectMapel || !selectMateri) return;
+
+            const kelasId = selectKelas ? selectKelas.value : '';
+            const mapelId = selectMapel.value;
+            const options = selectMateri.querySelectorAll('option[data-mapel-id]');
+            let selectedMasihCocok = false;
+
+            options.forEach(opt => {
+                const cocokMapel = !mapelId || opt.dataset.mapelId === mapelId;
+                const cocokKelas = !kelasId || !opt.dataset.kelasId || opt.dataset.kelasId === kelasId;
+
+                if (cocokMapel && cocokKelas) {
+                    opt.hidden = false;
+                    opt.disabled = false;
+                    if (opt.selected) selectedMasihCocok = true;
+                } else {
+                    opt.hidden = true;
+                    opt.disabled = true;
+                    opt.selected = false;
+                }
+            });
+
+            if (!selectedMasihCocok) {
+                selectMateri.value = '';
+            }
+        }
+
         function updateNomorButir() {
             const cards = document.querySelectorAll('.lkpd-butir-card');
             const hint = document.getElementById('hintButirKosong');
@@ -505,6 +540,18 @@
             if (Array.isArray(initialLkpdItems) && initialLkpdItems.length > 0) {
                 initialLkpdItems.forEach(item => tambahButirLkpd(item.tipe || 'uraian', item));
             }
+
+            const selectKelas = document.getElementById('select_kelas');
+            const selectMapel = document.getElementById('select_mapel');
+
+            if (selectMapel) {
+                selectMapel.addEventListener('change', filterMateriOptions);
+            }
+            if (selectKelas) {
+                selectKelas.addEventListener('change', filterMateriOptions);
+            }
+
+            filterMateriOptions();
         });
     </script>
 @endpush
