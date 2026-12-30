@@ -223,7 +223,7 @@
                             </a>
                         @endif
 
-                        @if ($isGuruPai)
+                        @if ($isGuruPai && ($isRamadhanActive ?? true))
                             <a href="{{ Route::has('guru.ramadhan.index') ? route('guru.ramadhan.index') : url('/guru/ramadhan') }}"
                                 class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('guru.ramadhan.index') || request()->is('guru/ramadhan') ? 'bg-emerald-700 text-white font-semibold' : 'text-slate-700 hover:bg-emerald-100/80 hover:text-emerald-900' }}">
                                 <i
@@ -338,7 +338,8 @@
                         </span>
                     @endif
 
-                    <div class="flex items-center space-x-2 border-l border-slate-300 pl-2 sm:pl-3">
+                    <a href="{{ route('profile.edit') }}" title="Lihat Profil"
+                        class="flex items-center space-x-2 border-l border-slate-300 pl-2 sm:pl-3 py-1 pr-1.5 rounded-md hover:bg-slate-200/80 transition cursor-pointer">
                         <span
                             class="text-xs sm:text-sm font-bold text-slate-700 hidden md:inline truncate max-w-[140px]">
                             {{ $currentUser->name ?? 'Guru' }}
@@ -347,7 +348,7 @@
                             class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
                             {{ strtoupper(substr($currentUser->name ?? 'G', 0, 1)) }}
                         </div>
-                    </div>
+                    </a>
                 </div>
             </header>
 

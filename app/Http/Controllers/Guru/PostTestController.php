@@ -65,6 +65,30 @@ class PostTestController extends Controller
         return Guru::where('user_id', $user->id)->first();
     }
 
+    /**
+     * Filter query Materi berdasarkan guru yang sedang login
+     */
+    private function queryMateriByGuru(?Guru $guru, $user, ?int $sekolahId)
+    {
+        return Materi::with(['kelas', 'mapel'])
+            ->when($sekolahId && Schema::hasColumn('materis', 'sekolah_id'), function ($q) use ($sekolahId) {
+                $q->where('sekolah_id', $sekolahId);
+            })
+            ->when(Schema::hasColumn('materis', 'guru_id') && !empty($guru?->id), function ($q) use ($guru) {
+                $q->where('guru_id', $guru->id);
+            })
+            ->when(!Schema::hasColumn('materis', 'guru_id') && Schema::hasColumn('materis', 'user_id') && !empty($user?->id), function ($q) use ($user) {
+                $q->where('user_id', $user->id);
+            })
+            ->when(!empty($guru?->kelas_id) && Schema::hasColumn('materis', 'kelas_id'), function ($q) use ($guru) {
+                $q->where('kelas_id', $guru->kelas_id);
+            })
+            ->when(!empty($guru?->mapel_id) && Schema::hasColumn('materis', 'mapel_id'), function ($q) use ($guru) {
+                $q->where('mapel_id', $guru->mapel_id);
+            })
+            ->orderByDesc('id');
+    }
+
     public function index(Request $request)
     {
         self::ensureTablesReady();
@@ -73,10 +97,7 @@ class PostTestController extends Controller
         $guru = $this->resolveGuruProfile();
         $sekolahId = $guru->sekolah_id ?? $user->sekolah_id ?? null;
 
-        $daftarMateri = Materi::with(['kelas', 'mapel'])
-            ->when($sekolahId && Schema::hasColumn('materis', 'sekolah_id'), fn($q) => $q->where('sekolah_id', $sekolahId))
-            ->orderByDesc('id')
-            ->get();
+        $daftarMateri = $this->queryMateriByGuru($guru, $user, $sekolahId)->get();
 
         $daftarPostTest = DB::table('post_tests')
             ->when($sekolahId, fn($q) => $q->where('sekolah_id', $sekolahId))
@@ -93,7 +114,12 @@ class PostTestController extends Controller
 
         $editPostTest = null;
         if ($request->filled('edit')) {
-            $editPostTest = DB::table('post_tests')->where('id', (int) $request->query('edit'))->first();
+            $editPostTest = DB::table('post_tests')
+                ->where('id', (int) $request->query('edit'))
+                ->when($sekolahId, fn($q) => $q->where('sekolah_id', $sekolahId))
+                ->when(!empty($guru?->id), fn($q) => $q->where('guru_id', $guru->id))
+                ->first();
+
             if ($editPostTest) {
                 $editPostTest->soal_list = json_decode((string) ($editPostTest->butir_soal ?? '[]'), true) ?: [];
             }
@@ -130,7 +156,9 @@ class PostTestController extends Controller
             'soal.required'      => 'Minimal harus ada 1 butir soal Post-Test.',
         ]);
 
-        $materi = Materi::findOrFail((int) $validated['materi_id']);
+        $materi = $this->queryMateriByGuru($guru, $user, $sekolahId)
+            ->findOrFail((int) $validated['materi_id']);
+
         $butirSoal = collect($validated['soal'])->values()->map(fn($item) => [
             'pertanyaan' => trim((string) $item['pertanyaan']),
             'opsi_a'     => trim((string) $item['opsi_a']),
@@ -164,6 +192,18 @@ class PostTestController extends Controller
     {
         self::ensureTablesReady();
 
+        $user = Auth::user();
+        $guru = $this->resolveGuruProfile();
+        $sekolahId = $guru->sekolah_id ?? $user->sekolah_id ?? null;
+
+        $postTest = DB::table('post_tests')
+            ->where('id', $id)
+            ->when($sekolahId, fn($q) => $q->where('sekolah_id', $sekolahId))
+            ->when(!empty($guru?->id), fn($q) => $q->where('guru_id', $guru->id))
+            ->first();
+
+        abort_if(!$postTest, 404);
+
         $validated = $request->validate([
             'materi_id'       => 'required|integer|exists:materis,id',
             'judul'           => 'required|string|max:255',
@@ -180,7 +220,9 @@ class PostTestController extends Controller
             'soal.*.pembahasan' => 'nullable|string',
         ]);
 
-        $materi = Materi::findOrFail((int) $validated['materi_id']);
+        $materi = $this->queryMateriByGuru($guru, $user, $sekolahId)
+            ->findOrFail((int) $validated['materi_id']);
+
         $butirSoal = collect($validated['soal'])->values()->map(fn($item) => [
             'pertanyaan' => trim((string) $item['pertanyaan']),
             'opsi_a'     => trim((string) $item['opsi_a']),
@@ -191,17 +233,21 @@ class PostTestController extends Controller
             'pembahasan' => trim((string) ($item['pembahasan'] ?? '')),
         ])->all();
 
-        DB::table('post_tests')->where('id', $id)->update([
-            'materi_id'  => $materi->id,
-            'mapel_id'   => $materi->mapel_id ?? null,
-            'kelas_id'   => $materi->kelas_id ?? null,
-            'judul'      => $validated['judul'],
-            'kkm'        => (int) ($validated['kkm'] ?? 75),
-            'durasi'     => (int) ($validated['durasi'] ?? 15),
-            'status'     => $validated['status'] ?? 'aktif',
-            'butir_soal' => json_encode($butirSoal, JSON_UNESCAPED_UNICODE),
-            'updated_at' => now(),
-        ]);
+        DB::table('post_tests')
+            ->where('id', $id)
+            ->when($sekolahId, fn($q) => $q->where('sekolah_id', $sekolahId))
+            ->when(!empty($guru?->id), fn($q) => $q->where('guru_id', $guru->id))
+            ->update([
+                'materi_id'  => $materi->id,
+                'mapel_id'   => $materi->mapel_id ?? null,
+                'kelas_id'   => $materi->kelas_id ?? null,
+                'judul'      => $validated['judul'],
+                'kkm'        => (int) ($validated['kkm'] ?? 75),
+                'durasi'     => (int) ($validated['durasi'] ?? 15),
+                'status'     => $validated['status'] ?? 'aktif',
+                'butir_soal' => json_encode($butirSoal, JSON_UNESCAPED_UNICODE),
+                'updated_at' => now(),
+            ]);
 
         return redirect()->route('guru.posttest.index')
             ->with('success', 'Soal Post-Test berhasil diperbarui!');
@@ -210,6 +256,18 @@ class PostTestController extends Controller
     public function destroy(int $id)
     {
         self::ensureTablesReady();
+
+        $user = Auth::user();
+        $guru = $this->resolveGuruProfile();
+        $sekolahId = $guru->sekolah_id ?? $user->sekolah_id ?? null;
+
+        $postTest = DB::table('post_tests')
+            ->where('id', $id)
+            ->when($sekolahId, fn($q) => $q->where('sekolah_id', $sekolahId))
+            ->when(!empty($guru?->id), fn($q) => $q->where('guru_id', $guru->id))
+            ->first();
+
+        abort_if(!$postTest, 404);
 
         DB::table('post_test_results')->where('post_test_id', $id)->delete();
         DB::table('post_tests')->where('id', $id)->delete();

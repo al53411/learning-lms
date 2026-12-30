@@ -1,4 +1,13 @@
-@extends('layouts.guru')
+@php
+    $profileRole = strtolower(trim(Auth::user()->role ?? 'guru'));
+    $profileLayout = match (true) {
+        in_array($profileRole, ['superadmin', 'super_admin'], true) => 'layouts.superadmin',
+        in_array($profileRole, ['admin', 'admin_sekolah', 'kepsek', 'proktor', 'pengawas', 'korektor'], true) => 'layouts.admin',
+        default => 'layouts.guru',
+    };
+@endphp
+
+@extends($profileLayout)
 
 @section('title', 'Profil Saya')
 @section('page_title', 'Profil Saya')

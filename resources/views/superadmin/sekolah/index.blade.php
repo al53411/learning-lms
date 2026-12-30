@@ -1,42 +1,27 @@
 @extends('layouts.superadmin')
 
 @section('title', 'Data Sekolah')
-@section('page_title', 'Daftar Sekolah')
+@section('header', 'Daftar Sekolah')
 
 @section('content')
-<!-- Pembungkus dibuat w-full (100% lebar layar area konten) -->
 <div class="w-full">
-
-    <!-- Flash Alert Sukses -->
-    @if(session('success'))
-    <div
-        class="mb-5 p-4 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between shadow-sm">
-        <div class="flex items-center space-x-2">
-            <i class="fa-solid fa-circle-check text-emerald-600"></i>
-            <span class="text-sm font-medium">{{ session('success') }}</span>
-        </div>
-        <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-700">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
-    </div>
-    @endif
 
     <!-- Card Utama Flat Full Width -->
     <div class="flat-card w-full bg-white border border-slate-200 rounded-md overflow-hidden">
 
-        <!-- Header Card Flat & Tombol Tambah -->
+        <!-- Header Card Biru Konsisten dengan Layout Superadmin -->
         <div
-            class="bg-slate-900 px-6 py-4 border-b border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div class="flex items-center space-x-3 text-white">
-                <i class="fa-solid fa-school text-emerald-400 text-lg"></i>
+            class="bg-white-600 px-6 py-4 border-b border-white-700 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="flex items-center space-x-3 text-black">
+                <i class="fa-solid fa-school text-black-100 text-lg"></i>
                 <div>
                     <h2 class="font-bold text-sm tracking-wide">Kelola Data Sekolah</h2>
-                    <p class="text-xs text-slate-400">Daftar seluruh sekolah yang terdaftar dalam sistem</p>
+                    <p class="text-xs text-black-100">Daftar seluruh sekolah yang terdaftar dalam sistem</p>
                 </div>
             </div>
 
             <a href="{{ route('superadmin.sekolah.create') }}"
-                class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded transition flex items-center gap-2 shadow-sm">
+                class="nav-link-loader px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded transition flex items-center gap-2 shadow-sm">
                 <i class="fa-solid fa-plus"></i> Tambah Sekolah Baru
             </a>
         </div>
@@ -49,16 +34,16 @@
                 <div class="relative w-full md:w-64">
                     <input type="text" name="search" value="{{ request('search') }}"
                         placeholder="Cari NPSN atau Nama..."
-                        class="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-300 rounded text-xs focus:border-emerald-500 focus:outline-none">
+                        class="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-300 rounded text-xs focus:border-blue-600 focus:outline-none">
                     <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
                 </div>
                 <button type="submit"
-                    class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium rounded transition">
+                    class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded transition cursor-pointer">
                     Filter
                 </button>
                 @if(request('search'))
                 <a href="{{ route('superadmin.sekolah.index') }}"
-                    class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium rounded transition text-center">
+                    class="nav-link-loader px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium rounded transition text-center">
                     Reset
                 </a>
                 @endif
@@ -82,10 +67,10 @@
                 </thead>
                 <tbody class="divide-y divide-slate-200 text-xs text-slate-700">
                     @forelse($sekolahs as $index => $item)
-                    <tr class="hover:bg-slate-50 transition">
+                    <tr class="hover:bg-blue-50/40 transition">
                         <!-- Nomor Urut -->
                         <td class="py-3 px-4 text-center font-medium text-slate-500">
-                            {{ method_exists($sekolahs, 'firstItem') ? $sekolahs->firstItem() + $index : $index + 1 }}
+                            {{ method_exists($sekolahs, 'firstItem') ? (($sekolahs->firstItem() ?? 1) + $index) : ($index + 1) }}
                         </td>
 
                         <!-- NPSN -->
@@ -94,10 +79,10 @@
                         </td>
 
                         <!-- Nama Sekolah & Email -->
-                        <td class="py-3 px-4 font-semibold text-slate-900">
+                        <td class="py-3 px-4 font-semibold text-slate-800">
                             {{ $item->nama_sekolah ?? '-' }}
                             @if(!empty($item->email))
-                            <span class="block text-[11px] font-normal text-slate-400">{{ $item->email }}</span>
+                            <span class="block text-[11px] font-normal text-slate-500">{{ $item->email }}</span>
                             @endif
                         </td>
 
@@ -105,7 +90,7 @@
                         <td class="py-3 px-4">
                             <div class="flex items-center gap-1.5">
                                 <span
-                                    class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-700 text-white shadow-sm">
+                                    class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white shadow-sm">
                                     {{ $item->jenjang ?? '-' }}
                                 </span>
                                 <span
@@ -119,7 +104,7 @@
                         <td class="py-3 px-4 text-slate-800 font-medium">
                             {{ $item->nama_kepsek ?? $item->kepala_sekolah ?? '-' }}
                             @if(!empty($item->nip_kepsek))
-                            <span class="block text-[10px] text-slate-400">NIP: {{ $item->nip_kepsek }}</span>
+                            <span class="block text-[10px] text-slate-500">NIP: {{ $item->nip_kepsek }}</span>
                             @endif
                         </td>
 
@@ -128,7 +113,7 @@
                             {{ $item->kecamatan ?? '-' }}
                             @if(!empty($item->kabupaten_kota) || !empty($item->kabupaten))
                             <span
-                                class="block text-[10px] text-slate-400">{{ $item->kabupaten_kota ?? $item->kabupaten }}</span>
+                                class="block text-[10px] text-slate-500">{{ $item->kabupaten_kota ?? $item->kabupaten }}</span>
                             @endif
                         </td>
 
@@ -136,17 +121,17 @@
                         <td class="py-3 px-4 text-center">
                             <div class="flex items-center justify-center space-x-2">
                                 <a href="{{ route('superadmin.sekolah.edit', $item->id) }}" title="Edit Data"
-                                    class="p-1.5 bg-amber-50 hover:bg-amber-100 text-amber-600 rounded border border-amber-200 transition">
+                                    class="nav-link-loader p-1.5 bg-amber-50 hover:bg-amber-100 text-amber-600 rounded border border-amber-200 transition">
                                     <i class="fa-solid fa-pen-to-square"></i>
                                 </a>
 
                                 <form action="{{ route('superadmin.sekolah.destroy', $item->id) }}" method="POST"
-                                    onsubmit="return confirm('Apakah Anda yakin ingin menghapus sekolah {{ $item->nama_sekolah }}?');"
+                                    onsubmit="return confirm('Apakah Anda yakin ingin menghapus sekolah {{ addslashes($item->nama_sekolah ?? '') }}?');"
                                     class="inline">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" title="Hapus Sekolah"
-                                        class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded border border-rose-200 transition">
+                                        class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded border border-rose-200 transition cursor-pointer">
                                         <i class="fa-solid fa-trash-can"></i>
                                     </button>
                                 </form>
@@ -165,7 +150,7 @@
             </table>
         </div>
 
-        <!-- Pagination (Perbaikan nama variabel $sekolah -> $sekolahs) -->
+        <!-- Pagination -->
         @if(method_exists($sekolahs, 'hasPages') && $sekolahs->hasPages())
         <div class="p-4 border-t border-slate-200 bg-slate-50">
             {{ $sekolahs->links() }}

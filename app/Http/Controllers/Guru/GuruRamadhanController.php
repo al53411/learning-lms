@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Guru;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppSetting;
 use App\Models\Berita;
 use App\Models\Guru;
 use App\Models\JurnalRamadhan;
@@ -12,15 +13,25 @@ use Illuminate\Support\Facades\Auth;
 
 class GuruRamadhanController extends Controller
 {
-    private function isGuruPai($user): bool
+    /**
+     * Cek apakah fitur Ramadhan aktif dan user adalah Guru PAI / Admin / Superadmin.
+     * Jika tidak memenuhi syarat, kembalikan RedirectResponse (bukan abort 403).
+     */
+    private function checkAksesRamadhan($user)
     {
+        if (!AppSetting::isRamadhanActive()) {
+            return redirect()
+                ->route('guru.dashboard')
+                ->with('error', 'Menu Kegiatan Ramadhan sedang dinonaktifkan oleh Superadmin.');
+        }
+
         if (!$user) {
-            return false;
+            return redirect()->route('login');
         }
 
         $role = strtolower($user->role ?? '');
         if (in_array($role, ['admin', 'superadmin', 'super_admin'], true)) {
-            return true;
+            return null;
         }
 
         // Cek dari tabel gurus (kolom mata_pelajaran & jenis_guru)
@@ -28,28 +39,34 @@ class GuruRamadhanController extends Controller
         if ($dataGuru) {
             $mapelGuru = strtolower(($dataGuru->mata_pelajaran ?? '') . ' ' . ($dataGuru->jenis_guru ?? ''));
             if (str_contains($mapelGuru, 'agama islam') || str_contains($mapelGuru, 'pai')) {
-                return true;
+                return null;
             }
         }
 
         // Fallback jika memakai relasi mapels() di model User
         if (method_exists($user, 'mapels')) {
-            return $user->mapels()
+            $hasPai = $user->mapels()
                 ->where(function ($q) {
                     $q->where('nama_mapel', 'like', '%Agama Islam%')
                       ->orWhere('nama_mapel', 'like', '%PAI%');
                 })->exists();
+
+            if ($hasPai) {
+                return null;
+            }
         }
 
-        return false;
+        return redirect()
+            ->route('guru.dashboard')
+            ->with('error', 'Akses khusus Guru Pendidikan Agama Islam (PAI).');
     }
 
     public function index(Request $request)
     {
         $user = Auth::user();
 
-        if (!$this->isGuruPai($user)) {
-            abort(403, 'Akses khusus Guru Pendidikan Agama Islam (PAI).');
+        if ($redirect = $this->checkAksesRamadhan($user)) {
+            return $redirect;
         }
 
         $tanggal = $request->input('tanggal', now()->toDateString());
@@ -91,8 +108,9 @@ class GuruRamadhanController extends Controller
     public function storeMateri(Request $request)
     {
         $user = Auth::user();
-        if (!$this->isGuruPai($user)) {
-            abort(403, 'Hanya Guru PAI yang dapat menambahkan materi Ramadhan.');
+
+        if ($redirect = $this->checkAksesRamadhan($user)) {
+            return $redirect;
         }
 
         $data = $request->validate([
@@ -129,8 +147,9 @@ class GuruRamadhanController extends Controller
     public function destroyMateri($id)
     {
         $user = Auth::user();
-        if (!$this->isGuruPai($user)) {
-            abort(403);
+
+        if ($redirect = $this->checkAksesRamadhan($user)) {
+            return $redirect;
         }
 
         $materi = Berita::where('kategori', 'Ramadhan')
@@ -147,54 +166,55 @@ class GuruRamadhanController extends Controller
     }
 
     public function monitoring(Request $request)
-{
-    $user = Auth::user();
-    if (!$this->isGuruPai($user)) {
-        abort(403, 'Akses khusus Guru Pendidikan Agama Islam (PAI).');
-    }
+    {
+        $user = Auth::user();
 
-    $tanggal = $request->input('tanggal', now()->toDateString());
-    $kelasId = $request->input('kelas_id');
-    $search  = trim((string) $request->input('q', ''));
+        if ($redirect = $this->checkAksesRamadhan($user)) {
+            return $redirect;
+        }
 
-    $daftarKelas = Kelas::when(!empty($user->sekolah_id), fn ($q) => $q->where('sekolah_id', $user->sekolah_id))
-        ->orderBy('nama_kelas')
-        ->get();
+        $tanggal = $request->input('tanggal', now()->toDateString());
+        $kelasId = $request->input('kelas_id');
+        $search  = trim((string) $request->input('q', ''));
 
-    $query = JurnalRamadhan::with(['siswa.kelas'])
-        ->whereDate('tanggal', $tanggal)
-        ->when(!empty($user->sekolah_id), function ($q) use ($user) {
-            $q->whereHas('siswa', fn ($s) => $s->where('sekolah_id', $user->sekolah_id));
-        })
-        ->when($kelasId, function ($q) use ($kelasId) {
-            $q->whereHas('siswa', fn ($s) => $s->where('kelas_id', $kelasId));
-        })
-        ->when($search !== '', function ($q) use ($search) {
-            $q->whereHas('siswa', function ($s) use ($search) {
-                $s->where('nama_siswa', 'like', "%{$search}%")
-                  ->orWhere('nisn', 'like', "%{$search}%");
+        $daftarKelas = Kelas::when(!empty($user->sekolah_id), fn ($q) => $q->where('sekolah_id', $user->sekolah_id))
+            ->orderBy('nama_kelas')
+            ->get();
+
+        $query = JurnalRamadhan::with(['siswa.kelas'])
+            ->whereDate('tanggal', $tanggal)
+            ->when(!empty($user->sekolah_id), function ($q) use ($user) {
+                $q->whereHas('siswa', fn ($s) => $s->where('sekolah_id', $user->sekolah_id));
+            })
+            ->when($kelasId, function ($q) use ($kelasId) {
+                $q->whereHas('siswa', fn ($s) => $s->where('kelas_id', $kelasId));
+            })
+            ->when($search !== '', function ($q) use ($search) {
+                $q->whereHas('siswa', function ($s) use ($search) {
+                    $s->where('nama_siswa', 'like', "%{$search}%")
+                      ->orWhere('nisn', 'like', "%{$search}%");
+                });
             });
-        });
 
-    $rekapJurnal = (clone $query)->orderByDesc('total_poin')->get();
+        $rekapJurnal = (clone $query)->orderByDesc('total_poin')->get();
 
-    // Hitung statistik ringkas
-    $totalPengisi    = $rekapJurnal->count();
-    $totalPuasaPenuh = $rekapJurnal->where('puasa', 'penuh')->count();
-    $totalAyat       = $rekapJurnal->sum('tadarus_ayat');
-    $totalPoin       = $rekapJurnal->sum('total_poin');
+        // Hitung statistik ringkas
+        $totalPengisi    = $rekapJurnal->count();
+        $totalPuasaPenuh = $rekapJurnal->where('puasa', 'penuh')->count();
+        $totalAyat       = $rekapJurnal->sum('tadarus_ayat');
+        $totalPoin       = $rekapJurnal->sum('total_poin');
 
-    return view('guru.ramadhan.monitoring', compact(
-        'user',
-        'tanggal',
-        'kelasId',
-        'search',
-        'daftarKelas',
-        'rekapJurnal',
-        'totalPengisi',
-        'totalPuasaPenuh',
-        'totalAyat',
-        'totalPoin'
-    ));
-}
+        return view('guru.ramadhan.monitoring', compact(
+            'user',
+            'tanggal',
+            'kelasId',
+            'search',
+            'daftarKelas',
+            'rekapJurnal',
+            'totalPengisi',
+            'totalPuasaPenuh',
+            'totalAyat',
+            'totalPoin'
+        ));
+    }
 }

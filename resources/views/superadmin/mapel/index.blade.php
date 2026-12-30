@@ -13,7 +13,7 @@
             <p class="text-xs text-slate-500 mt-0.5">Kelola daftar mata pelajaran yang terdaftar pada sistem CAT/CBT.</p>
         </div>
         <button onclick="openModal('modal-mapel')"
-            class="inline-flex items-center justify-center space-x-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-lg shadow-emerald-600/20 transition duration-200">
+            class="nav-link-loader px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded transition flex items-center gap-2 shadow-sm">
             <i class="fa-solid fa-plus text-sm"></i>
             <span>Tambah Mapel Baru</span>
         </button>

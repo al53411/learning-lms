@@ -6,6 +6,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\URL; // <-- 1. TAMBAHKAN IMPORT INI
 use App\Models\Sekolah;
+use App\Models\AppSetting;
 use Illuminate\Support\Facades\Schema;
 
 class AppServiceProvider extends ServiceProvider
@@ -37,5 +38,6 @@ class AppServiceProvider extends ServiceProvider
 
         // Membagikan variabel $profilSekolah ke seluruh file blade (.blade.php)
         View::share('profilSekolah', $profilSekolah);
+        View::share('isRamadhanActive', AppSetting::isRamadhanActive());
     }
 }

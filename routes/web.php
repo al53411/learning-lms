@@ -17,6 +17,7 @@ use App\Http\Controllers\SuperAdmin\PendingUserController;
 use App\Http\Controllers\SuperAdmin\SekolahController as SuperadminSekolahController;
 use App\Http\Controllers\SuperAdmin\SoalController as SuperadminSoalController;
 use App\Http\Controllers\SuperAdmin\SystemResetController;
+use App\Http\Controllers\SuperAdmin\TahunPelajaranController as SuperadminTahunPelajaranController;
 use App\Http\Controllers\SuperAdmin\UserController;
 
 // ==========================================
@@ -143,9 +144,25 @@ Route::middleware(['auth', 'role:superadmin'])
         // Jadwal
         Route::get('/jadwal-ujian', [SuperadminJadwalController::class, 'index'])->name('jadwal.index');
 
+        // Settings Tahun Pelajaran
+        Route::get('/tahun-pelajaran', [SuperadminTahunPelajaranController::class, 'index'])->name('tahun-pelajaran.index');
+        Route::post('/tahun-pelajaran', [SuperadminTahunPelajaranController::class, 'store'])->name('tahun-pelajaran.store');
+        Route::put('/tahun-pelajaran/{id}', [SuperadminTahunPelajaranController::class, 'update'])->name('tahun-pelajaran.update');
+        Route::put('/tahun-pelajaran/{id}/set-aktif', [SuperadminTahunPelajaranController::class, 'setAktif'])->name('tahun-pelajaran.set-aktif');
+        Route::delete('/tahun-pelajaran/{id}', [SuperadminTahunPelajaranController::class, 'destroy'])->name('tahun-pelajaran.destroy');
+
         // System Reset
         Route::delete('/reset-all-users-data', [SystemResetController::class, 'destroyAllData'])
             ->name('resetAllData');
+
+        // Toggle Kegiatan Ramadhan (Aktif / Nonaktif)
+        Route::post('/ramadhan/toggle', function () {
+            $next = \App\Models\AppSetting::isRamadhanActive() ? '0' : '1';
+            \App\Models\AppSetting::setValue('ramadhan_active', $next);
+
+            $statusLabel = $next === '1' ? 'diaktifkan' : 'dinonaktifkan';
+            return back()->with('success', "Fitur Kegiatan Ramadhan berhasil {$statusLabel}.");
+        })->name('ramadhan.toggle');
 
         // Route Berita (dikunci parameter {berita} agar binding update/destroy tidak error)
         Route::resource('berita', BeritaController::class)

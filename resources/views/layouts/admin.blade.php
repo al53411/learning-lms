@@ -385,7 +385,8 @@
                         </span>
                     @endif
 
-                    <div class="flex items-center space-x-2 border-l border-slate-300 pl-2 sm:pl-3">
+                    <a href="{{ route('profile.edit') }}" title="Lihat Profil"
+                        class="flex items-center space-x-2 border-l border-slate-300 pl-2 sm:pl-3 py-1 pr-1.5 rounded-md hover:bg-slate-200/80 transition cursor-pointer">
                         <span
                             class="text-xs sm:text-sm font-bold text-slate-700 hidden md:inline truncate max-w-[120px]">
                             {{ $currentUser->name ?? 'Admin Sekolah' }}
@@ -394,7 +395,7 @@
                             class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
                             {{ strtoupper(substr($currentUser->name ?? 'A', 0, 1)) }}
                         </div>
-                    </div>
+                    </a>
                 </div>
             </header>
 

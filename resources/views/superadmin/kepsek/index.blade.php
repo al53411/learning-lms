@@ -9,10 +9,10 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-sm">
         <div>
             <h1 class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">Data Kepala Sekolah</h1>
-            <p class="text-slate-500 text-sm mt-0.5">Kelola akun Kepala Sekolah (Admin Sekolah) di seluruh unit sekolah.</p>
+            <p class="text-slate-500 text-sm mt-0.5">Kelola akun Admin Sekolah di seluruh unit sekolah.</p>
         </div>
         <a href="{{ route('superadmin.kepsek.create') }}"
-           class="inline-flex items-center justify-center px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition shadow-sm shrink-0">
+           class="nav-link-loader px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded transition flex items-center gap-2 shadow-sm">
             <i class="fa-solid fa-user-plus mr-2"></i> Tambah Kepala Sekolah
         </a>
     </div>

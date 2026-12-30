@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Superadmin LMS Pembelajaran')</title>
+    <title>@yield('title', 'LMS Pembelajaran')</title>
 
     <!-- CSS & Libraries -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -141,9 +141,6 @@
             <div class="flex-1 overflow-y-auto px-3 py-4 space-y-5 bg-slate-100">
 
                 <!-- KELOMPOK 1: PUSAT KENDALI LMS -->
-                @php
-                    $isJadwalActive = request()->routeIs('superadmin.jadwal.*');
-                @endphp
                 <div>
                     <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Pusat Kendali LMS
                     </p>
@@ -266,6 +263,9 @@
                     <p class="px-3 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-2">Jadwal &amp;
                         Pengguna</p>
                     <div class="space-y-1">
+                        @php
+                            $isJadwalActive = request()->routeIs('superadmin.jadwal.*');
+                        @endphp
                         <a href="{{ route('superadmin.jadwal.index') }}"
                             class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ $isJadwalActive ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                             <i
@@ -278,7 +278,7 @@
                                 class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('superadmin.berita.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
                                 <i
                                     class="fa-solid fa-newspaper w-5 text-center {{ request()->routeIs('superadmin.berita.*') ? 'text-white' : 'text-amber-600' }}"></i>
-                                <span>Berita Login Siswa</span>
+                                <span>Tambah Berita</span>
                             </a>
                         @endif
 
@@ -288,6 +288,32 @@
                                 class="fa-solid fa-users-gear w-5 text-center {{ request()->routeIs('superadmin.users.*') ? 'text-white' : 'text-emerald-600' }}"></i>
                             <span>Manajemen Pengguna</span>
                         </a>
+
+                        @if (Route::has('superadmin.tahun-pelajaran.index'))
+                            <a href="{{ route('superadmin.tahun-pelajaran.index') }}"
+                                class="nav-link-loader flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm transition {{ request()->routeIs('superadmin.tahun-pelajaran.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-700 hover:bg-blue-100/70 hover:text-blue-800' }}">
+                                <i
+                                    class="fa-solid fa-calendar-check w-5 text-center {{ request()->routeIs('superadmin.tahun-pelajaran.*') ? 'text-white' : 'text-indigo-600' }}"></i>
+                                <span>Tahun Pelajaran</span>
+                            </a>
+                        @endif
+
+                        @if (Route::has('superadmin.ramadhan.toggle'))
+                            <form method="POST" action="{{ route('superadmin.ramadhan.toggle') }}"
+                                onsubmit="showPageLoader('Menyimpan pengaturan Ramadhan...')">
+                                @csrf
+                                <button type="submit"
+                                    class="w-full flex items-center justify-between px-3 py-2.5 rounded-md text-sm transition cursor-pointer {{ ($isRamadhanActive ?? true) ? 'text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200' : 'text-slate-600 hover:bg-slate-200/70' }}">
+                                    <div class="flex items-center space-x-3">
+                                        <i class="fa-solid fa-moon w-5 text-center {{ ($isRamadhanActive ?? true) ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+                                        <span>Kegiatan Ramadhan</span>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ ($isRamadhanActive ?? true) ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-700' }}">
+                                        {{ ($isRamadhanActive ?? true) ? 'ON' : 'OFF' }}
+                                    </span>
+                                </button>
+                            </form>
+                        @endif
 
                         @if ($isSuperadminUser && Route::has('superadmin.resetAllData'))
                             <button type="button" onclick="openModalResetSemuaData()"
@@ -345,7 +371,8 @@
                 </div>
 
                 <!-- User Info -->
-                <div class="flex items-center space-x-3">
+                <a href="{{ route('profile.edit') }}" title="Lihat Profil"
+                    class="flex items-center space-x-3 px-2 py-1 rounded-md hover:bg-slate-200/80 transition cursor-pointer">
                     <div class="flex flex-col text-right hidden sm:block">
                         <span class="text-xs font-bold text-slate-800 leading-tight">
                             {{ Auth::user()->name ?? 'Super Admin' }}
@@ -357,7 +384,7 @@
                         class="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
                         {{ strtoupper(substr(Auth::user()->name ?? 'S', 0, 1)) }}
                     </div>
-                </div>
+                </a>
             </header>
 
             <!-- Main Content Section -->

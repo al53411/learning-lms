@@ -1,6 +1,6 @@
 @extends('layouts.superadmin')
-@section('title', 'Dashboard LMS Superadmin')
-@section('header', 'Pusat Kendali LMS Pembelajaran')
+@section('title', 'Dashboard')
+@section('header', 'Pusat LMS Pembelajaran')
 
 @section('content')
 
@@ -90,7 +90,7 @@
         <div class="space-y-1.5">
             <span
                 class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-[11px] font-bold uppercase tracking-wider">
-                <i class="fa-solid fa-graduation-cap"></i> Learning Management System
+                <i class="fa-solid fa-graduation-cap"></i> Learning Management
             </span>
             <h2 class="text-xl md:text-2xl font-extrabold tracking-tight">
                 Selamat Datang, {{ Auth::user()->name ?? 'Superadmin' }}

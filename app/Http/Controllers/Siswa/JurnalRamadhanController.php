@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Siswa;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppSetting;
 use App\Models\Berita;
 use App\Models\JurnalRamadhan;
 use Illuminate\Http\Request;
@@ -12,6 +13,10 @@ class JurnalRamadhanController extends Controller
 {
     public function index(Request $request)
     {
+        if (!AppSetting::isRamadhanActive()) {
+            return redirect()->route('siswa.dashboard')->with('error', 'Fitur Kegiatan Ramadhan sedang dinonaktifkan.');
+        }
+
         $siswa = Auth::guard('siswa')->user();
         $tanggal = $request->input('tanggal', now()->toDateString());
 
@@ -46,6 +51,10 @@ class JurnalRamadhanController extends Controller
 
     public function store(Request $request)
     {
+        if (!AppSetting::isRamadhanActive()) {
+            return redirect()->route('siswa.dashboard')->with('error', 'Fitur Kegiatan Ramadhan sedang dinonaktifkan.');
+        }
+
         $siswa = Auth::guard('siswa')->user();
 
         $data = $request->validate([

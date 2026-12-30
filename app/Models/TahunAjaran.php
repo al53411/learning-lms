@@ -23,6 +23,11 @@ class TahunAjaran extends Model
         'is_aktif' => 'boolean',
     ];
 
+    public function sekolah()
+    {
+        return $this->belongsTo(Sekolah::class, 'sekolah_id');
+    }
+
     public static function getAktif($sekolahId = null)
     {
         // Paksa query PostgreSQL menggunakan sintaks boolean murni 'true'

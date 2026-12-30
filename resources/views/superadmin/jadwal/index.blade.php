@@ -1,6 +1,6 @@
 @extends('layouts.superadmin') {{-- Sesuaikan dengan nama layout superadmin Anda --}}
 
-@section('title', 'Jadwal Ujian Otomatis')
+@section('title', '')
 
 @section('content')
 <div class="w-full space-y-6">

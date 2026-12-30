@@ -1,7 +1,7 @@
 @extends('layouts.superadmin')
 
-@section('title', 'Master Bank Soal')
-@section('header', 'Master Bank Soal')
+@section('title', 'Kelas')
+@section('header', 'Kelas')
 
 @section('content')
 <div class="space-y-6">
